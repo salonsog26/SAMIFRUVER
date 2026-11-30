@@ -77,6 +77,11 @@ describe('Registrar producto (E1-HU1)', () => {
         expect(boton()).toBeDisabled();
         expect(boton()).toHaveClass('btn-primary-gris');
     });
+    it('stock en cero → botón deshabilitado', async () => {
+        await montar();
+        await llenar({ stock: '0' });
+        expect(boton()).toBeDisabled();
+    });
 });
 
 describe('Actualizar producto (E1-HU2)', () => {

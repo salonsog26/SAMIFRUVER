@@ -6,9 +6,10 @@ const passwords = require('../lib/passwords');
 const TOKEN_ADMIN = 'mock-token-samifruber-12345';
 const MSJ_INCORRECTO = 'La información de inicio de sesión que ingresaste es incorrecta.';
 
+// El correo se normaliza (espacios/extremos y mayúsculas); la contraseña se compara exactamente como llega.
 const normalizar = (body) => ({
     correo: esTexto(body && body.correo) ? body.correo.trim().toLowerCase() : '',
-    password: esTexto(body && body.password) ? body.password.trim() : ''
+    password: esTexto(body && body.password) ? body.password : ''
 });
 
 const login = asincrono(async (req, res) => {

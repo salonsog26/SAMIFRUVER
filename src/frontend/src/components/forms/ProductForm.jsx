@@ -23,13 +23,15 @@ function ProductForm({ modoEdicion = false, datosIniciales = {}, errores = {}, o
 
     const calcularValidez = () => {
         const datos = obtenerDatosFormulario();
+        const precioTexto = String(datos.precio ?? '').trim();
+        const stockTexto = String(datos.stock ?? '').trim();
         return (
             Boolean(datos.nombre && datos.nombre.trim()) &&
             Boolean(datos.categoria) &&
             Boolean(datos.unidad) &&
             Boolean(datos.imagen) &&
-            datos.precio !== '' && !Number.isNaN(Number(datos.precio)) && Number(datos.precio) > 0 &&
-            datos.stock !== '' && !Number.isNaN(Number(datos.stock)) && Number(datos.stock) >= 0
+            /^\d+(\.\d+)?$/.test(precioTexto) && !/^0+\d/.test(precioTexto) && Number(precioTexto) > 0 &&
+            /^\d+$/.test(stockTexto) && Number(stockTexto) > 0
         );
     };
     const [formValido, setFormValido] = useState(() => {
@@ -174,8 +176,8 @@ function ProductForm({ modoEdicion = false, datosIniciales = {}, errores = {}, o
                         id="campo-stock"
                         className="form-input"
                         defaultValue={datosIniciales.stock || ''}
-                        min="0"
-                        step="any"
+                        min="1"
+                        step="1"
                     />
                 </div>
                 {errores.stock && <span className="form-error-text">{errores.stock}</span>}
