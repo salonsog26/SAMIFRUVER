@@ -1,4 +1,4 @@
-// src/backend/controllers/auth.controller.js — inicio de sesión unificado (admin y cliente)
+// src/backend/controllers/auth.controller.js — inicio de sesión unificado (admin, cliente, domiciliario y despachador)
 const { query } = require('../lib/db');
 const { esTexto, asincrono } = require('../lib/util');
 const passwords = require('../lib/passwords');
@@ -54,6 +54,21 @@ const login = asincrono(async (req, res) => {
                 mensaje: 'Inicio de sesión exitoso',
                 token: 'mock-token-domiciliario-' + domiciliario.id,
                 usuario: { ...datos, rol: 'domiciliario' }
+            });
+        }
+
+        // 4) ¿Es despachador? (Épica 6)
+        const despachador = (await query(
+            'SELECT id, nombre, correo, telefono, foto, password_hash FROM despachadores WHERE LOWER(correo) = $1',
+            [correo]
+        )).rows[0];
+        if (despachador && (await passwords.verificar(password, despachador.password_hash))) {
+            const { password_hash, ...datos } = despachador;
+            return res.json({
+                success: true,
+                mensaje: 'Inicio de sesión exitoso',
+                token: 'mock-token-despachador-' + despachador.id,
+                usuario: { ...datos, rol: 'despachador' }
             });
         }
     }

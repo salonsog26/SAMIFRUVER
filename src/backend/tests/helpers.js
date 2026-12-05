@@ -26,6 +26,9 @@ export const DOMICILIARIOS_SEMILLA = [
     { id: 1, nombre: 'Carlos Ruiz', correo: 'domicilio@samifruver.com', telefono: '310 555 0194', vehiculo: 'Moto', password: 'domicilio123' },
     { id: 2, nombre: 'Reparto Dos', correo: 'reparto2@correo.com', telefono: '3001112233', vehiculo: 'Bicicleta', password: 'clave1234' }
 ];
+export const DESPACHADORES_SEMILLA = [
+    { id: 1, nombre: 'Laura Gómez', correo: 'despacho@samifruver.com', telefono: '310 555 0110', password: 'despacho123' }
+];
 const ADMIN = { nombre: 'Administrador', password: 'admin123', correos: ['admin@samifruver.com', 'admin@samifruber.com'] };
 
 const q = (v) => `'${String(v).replace(/'/g, "''")}'`;
@@ -48,6 +51,10 @@ export function prepararEntorno() {
     for (const d of DOMICILIARIOS_SEMILLA) {
         db.public.none(`INSERT INTO domiciliarios (nombre, correo, telefono, vehiculo, password_hash)
             VALUES (${q(d.nombre)}, ${q(d.correo)}, ${q(d.telefono)}, ${q(d.vehiculo)}, ${q(hashSync(d.password))})`);
+    }
+    for (const d of DESPACHADORES_SEMILLA) {
+        db.public.none(`INSERT INTO despachadores (nombre, correo, telefono, password_hash)
+            VALUES (${q(d.nombre)}, ${q(d.correo)}, ${q(d.telefono)}, ${q(hashSync(d.password))})`);
     }
     // Los ids (1, 2, ...) los asigna la propia base, igual que en PostgreSQL real.
     const { Pool } = db.adapters.createPg();

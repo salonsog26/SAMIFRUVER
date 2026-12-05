@@ -9,7 +9,7 @@ const { getPool, cerrar } = require('../lib/db');
 const CARPETA = path.join(__dirname, '../../../database');
 
 (async () => {
-        const archivos = ['01_schema.sql', '03_domicilios.sql', '04_migracion_pedidos.sql'];
+        const archivos = ['01_schema.sql', '03_domicilios.sql', '04_migracion_pedidos.sql', '05_despacho.sql'];
         if (!process.argv.includes('--sin-datos')) archivos.push('02_seed.sql');
     try {
         for (const nombre of archivos) {

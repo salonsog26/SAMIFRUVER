@@ -51,6 +51,18 @@ CREATE TABLE IF NOT EXISTS domiciliarios (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_domiciliarios_correo ON domiciliarios (LOWER(correo));
 
+-- Despachadores (Épica 6). Asignan domiciliarios y confirman el despacho interno de los pedidos.
+CREATE TABLE IF NOT EXISTS despachadores (
+    id              SERIAL PRIMARY KEY,
+    nombre          VARCHAR(60)  NOT NULL,
+    correo          VARCHAR(120) NOT NULL,
+    telefono        VARCHAR(30)  NOT NULL DEFAULT '',
+    foto            TEXT         NOT NULL DEFAULT '',
+    password_hash   TEXT         NOT NULL,
+    creado_en       TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_despachadores_correo ON despachadores (LOWER(correo));
+
 -- Productos del catálogo (Épica 1: HU1 registrar, HU2 actualizar, HU3 consultar).
 CREATE TABLE IF NOT EXISTS productos (
     id              SERIAL PRIMARY KEY,
@@ -101,6 +113,13 @@ CREATE TABLE IF NOT EXISTS pedidos (
     repartidor_vehiculo  VARCHAR(40),
     repartidor_telefono  VARCHAR(30),
     devolucion_iniciada  BOOLEAN        NOT NULL DEFAULT FALSE,
+    -- Épica 6 (despacho interno). No cambian el "estado" que ve el cliente:
+    -- asignado_en = hora de asignación del domiciliario, preparado_en = el pedido quedó listo para entregar,
+    -- despachado_en / despachador_id = el despachador entregó el pedido al domiciliario.
+    asignado_en          TIMESTAMPTZ,
+    preparado_en         TIMESTAMPTZ,
+    despachado_en        TIMESTAMPTZ,
+    despachador_id       INTEGER        REFERENCES despachadores (id),
     creado_en            TIMESTAMPTZ    NOT NULL DEFAULT now(),
     preparacion_en       TIMESTAMPTZ,
     en_camino_en         TIMESTAMPTZ,

@@ -15,8 +15,10 @@ const post = (ruta, headers, body) => fetch(API + ruta, {
 const crearPedido = (items, metodoPago = 'tarjeta') =>
     post('/api/pedidos', { 'X-Cliente-Id': '1' }, { items, direccion: dir, metodoPago });
 
+// Desde la Épica 6 el domiciliario solo puede iniciar entregas ya despachadas: se asigna, prepara y despacha.
 const asignar = (id) => getPool().query(
-    `UPDATE pedidos SET domiciliario_id = 1, entrega_estimada = now() + interval '40 minutes',
+    `UPDATE pedidos SET domiciliario_id = 1, entrega_estimada = now() + interval '40 minutes', asignado_en = now(),
+        preparado_en = now(), despachado_en = now(),
         estado = CASE WHEN estado = 'recibido' THEN 'preparacion' ELSE estado END,
         preparacion_en = CASE WHEN estado = 'recibido' THEN now() ELSE preparacion_en END
      WHERE id = $1 RETURNING id`, [id]);

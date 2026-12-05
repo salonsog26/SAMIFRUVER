@@ -1,5 +1,5 @@
 // src/pages/domiciliario/DetallePedido.jsx — E5-HU1 (iniciar/confirmar entrega) y E5-HU3 (información del pedido)
-import React, { useCallback, useEffect, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import { MapPin, Phone, Check, Info, X } from 'lucide-react';
 import { Franja, ListaProductos } from '../../components/pedidos/Estados';
@@ -7,10 +7,11 @@ import { formatoCOP, etiquetaEstado } from '../../utils/pedidos';
 import {
     obtenerPedidoDomiciliario, iniciarEntregaDomiciliario, confirmarEntregaDomiciliario,
     hora12, fechaLargaDom, enlaceTel,
-    MSJ_ESTADO_OK, MSJ_ENTREGADO_OK, MSJ_ERROR_ESTADO, MSJ_CONTACTO,
+    MSJ_ESTADO_OK, MSJ_ENTREGADO_OK, MSJ_ERROR_ESTADO, MSJ_CONTACTO, MSJ_ESPERANDO_DESPACHO, MSJ_LISTO_RECOGER,
     ETIQUETA_PAGO, ETIQUETA_PAGO_ESTADO
 } from '../../utils/domicilios';
 import Avatar from '../../components/domiciliario/Avatar';
+import useFocoModal from '../../utils/useFocoModal';
 import '../../styles/variables.css';
 import '../../styles/pedidos.css';
 import '../../styles/domicilios.css';
@@ -23,35 +24,6 @@ const ETAPAS_DOM = [
 ];
 
 const TONO_PAGO = { aprobado: 'entregado', pendiente: 'preparacion', recibido: 'entregado' };
-
-const SELECTOR_FOCO = 'button:not([disabled]), a[href], input, select, textarea, [tabindex]:not([tabindex="-1"])';
-
-// Foco inicial dentro del diálogo y Tab/Shift+Tab dentro de él; al cerrar devuelve el foco.
-function useFocoModal() {
-    const ref = useRef(null);
-    useEffect(() => {
-        const el = ref.current;
-        if (!el) return undefined;
-        const anterior = document.activeElement;
-        const primerFoco = el.querySelector(SELECTOR_FOCO);
-        (primerFoco || el).focus();
-        const alTeclear = (e) => {
-            if (e.key !== 'Tab') return;
-            const focos = [...el.querySelectorAll(SELECTOR_FOCO)];
-            if (!focos.length) return;
-            const primero = focos[0];
-            const ultimo = focos[focos.length - 1];
-            if (e.shiftKey && document.activeElement === primero) { e.preventDefault(); ultimo.focus(); }
-            else if (!e.shiftKey && document.activeElement === ultimo) { e.preventDefault(); primero.focus(); }
-        };
-        el.addEventListener('keydown', alTeclear);
-        return () => {
-            el.removeEventListener('keydown', alTeclear);
-            if (anterior instanceof HTMLElement) anterior.focus();
-        };
-    }, []);
-    return ref;
-}
 
 function StepperEstado({ pedido }) {
     const porClave = Object.fromEntries((pedido.etapas || []).map((e) => [e.clave, e]));
@@ -255,7 +227,9 @@ function DetallePedido() {
     const telefonoCliente = pedido.clienteTelefono || d.telefono || '';
     const zona = [d.alias && d.alias !== 'Casa' ? d.alias : null, d.ciudad].filter(Boolean).join(' · ');
     const esEfectivo = pedido.metodoPago === 'efectivo';
-    const puedeIniciar = estado === 'preparacion';
+    // Épica 6: solo se puede salir con el pedido cuando el despachador confirmó el despacho.
+    const esperandoDespacho = estado === 'preparacion' && !pedido.despachadoEn;
+    const puedeIniciar = estado === 'preparacion' && !esperandoDespacho;
     const puedeConfirmar = estado === 'en_camino';
     const finalizado = estado === 'entregado' || estado === 'cancelado';
     // Vista previa antes de salir (mockup "Detalle del pedido"): stepper compacto a la izquierda
@@ -286,6 +260,16 @@ function DetallePedido() {
             {estado === 'cancelado' && (
                 <div style={{ marginTop: 14 }}>
                     <Franja tipo="warning">Este pedido fue cancelado por el cliente y no se puede entregar.</Franja>
+                </div>
+            )}
+            {esperandoDespacho && (
+                <div style={{ marginTop: 14 }}>
+                    <Franja tipo="info">{MSJ_ESPERANDO_DESPACHO}</Franja>
+                </div>
+            )}
+            {estado === 'preparacion' && pedido.despachadoEn && (
+                <div style={{ marginTop: 14 }}>
+                    <Franja tipo="exito">{MSJ_LISTO_RECOGER} · Despachado a las {hora12(pedido.despachadoEn)}</Franja>
                 </div>
             )}
             {estado === 'preparacion' && (

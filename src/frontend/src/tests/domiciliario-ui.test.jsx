@@ -21,6 +21,8 @@ const domPedido = (estado, extra = {}) => ({
     clienteNombre: 'Ana Pérez', clienteTelefono: '310 555 0182',
     entregaEstimada: '2026-11-20T15:45:00.000Z',
     repartidor: null, devolucionIniciada: false,
+    // Épica 6: por defecto el despachador ya confirmó el despacho (requisito para "Iniciar entrega").
+    asignadoEn: '2026-11-20T14:05:00.000Z', preparadoEn: '2026-11-20T14:15:00.000Z', despachadoEn: '2026-11-20T14:20:00.000Z',
     creadoEn: '2026-11-20T14:02:00.000Z', canceladoEn: null, entregadoEn: null,
     etapas: [
         { clave: 'recibido', hora: '2026-11-20T14:02:00.000Z', completada: true },
@@ -151,6 +153,18 @@ describe('E5-HU1 Detalle: iniciar y confirmar entrega', () => {
         expect(screen.getByRole('button', { name: 'Confirmar entrega' })).toBeDisabled();
         expect(screen.getByText('Primero debes iniciar la entrega para poder confirmarla')).toBeInTheDocument();
         expect(screen.getAllByText('En preparación').length).toBeGreaterThan(0);
+    });
+
+    it('E6: sin despacho confirmado, "Iniciar entrega" queda deshabilitado con el aviso', async () => {
+        montarDetalle(domPedido('preparacion', { despachadoEn: null }));
+        expect(await screen.findByText(/El despachador aún no ha confirmado el despacho/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Iniciar entrega' })).toBeDisabled();
+    });
+
+    it('E6: con el despacho confirmado muestra "Pedido listo para recoger"', async () => {
+        montarDetalle(domPedido('preparacion'));
+        expect(await screen.findByText(/Pedido listo para recoger/)).toBeInTheDocument();
+        expect(screen.getByRole('button', { name: 'Iniciar entrega' })).toBeEnabled();
     });
 
     it('iniciar entrega llama al backend y muestra "Estado actualizado correctamente"', async () => {

@@ -24,6 +24,22 @@ SELECT 'Carlos Ruiz', 'domicilio@samifruver.com', '310 555 0194', 'Moto', '/imag
        'scrypt$16384$73616d696672757665722d64656d6f2d73616c74$396fc659960231c206589e66cf17c8f4d63e10ac5d4f36a50726e16071c35423fb30e8c4a9f3ca42e04af4b559bb722e4d3452275ae731e09346e55d78d24926'
 WHERE NOT EXISTS (SELECT 1 FROM domiciliarios d WHERE LOWER(d.correo) = 'domicilio@samifruver.com');
 
+-- Domiciliarios adicionales (Épica 6: el despachador elige entre varios). Contraseña: domicilio123
+INSERT INTO domiciliarios (nombre, correo, telefono, vehiculo, password_hash)
+SELECT v.nombre, v.correo, v.telefono, v.vehiculo,
+       'scrypt$16384$73616d696672757665722d64656d6f2d73616c74$396fc659960231c206589e66cf17c8f4d63e10ac5d4f36a50726e16071c35423fb30e8c4a9f3ca42e04af4b559bb722e4d3452275ae731e09346e55d78d24926'
+FROM (VALUES
+    ('Ana Beltrán', 'ana.beltran@samifruver.com', '311 555 0127', 'Moto'),
+    ('Luis Pérez',  'luis.perez@samifruver.com',  '312 555 0148', 'Bicicleta')
+) AS v (nombre, correo, telefono, vehiculo)
+WHERE NOT EXISTS (SELECT 1 FROM domiciliarios d WHERE LOWER(d.correo) = LOWER(v.correo));
+
+-- Despachador de demostración (Épica 6). Contraseña: despacho123
+INSERT INTO despachadores (nombre, correo, telefono, password_hash)
+SELECT 'Laura Gómez', 'despacho@samifruver.com', '310 555 0110',
+       'scrypt$16384$73616d696672757665722d64656d6f2d73616c74$0a1413206a7a1939e1b933edd237275a0363d4070f15d149c393c7adeff99e34c7cff9ed4da82b159f0ee12baa51d00f1411d58be86c1f48ab53ac7d8a3ee176'
+WHERE NOT EXISTS (SELECT 1 FROM despachadores d WHERE LOWER(d.correo) = 'despacho@samifruver.com');
+
 -- Productos de ejemplo (las imágenes viven en src/frontend/public/images).
 -- Se usa WHERE NOT EXISTS para que volver a ejecutar el archivo no consuma números de id.
 INSERT INTO productos (nombre, precio, categoria_id, stock, unidad, imagen)

@@ -21,6 +21,11 @@ import DetallePedido from '../pages/domiciliario/DetallePedido';
 import HistorialEntregas from '../pages/domiciliario/HistorialEntregas';
 import PerfilDomiciliario from '../pages/domiciliario/PerfilDomiciliario';
 
+import DespachadorLayout from '../components/despachador/DespachadorLayout';
+import PedidosDespacho from '../pages/despachador/PedidosDespacho';
+import DetallePedidoDespacho from '../pages/despachador/DetallePedidoDespacho';
+import PerfilDespachador from '../pages/despachador/PerfilDespachador';
+
 import RutaProtegida from './RutaProtegida';
 
 function AppRouter() {
@@ -50,6 +55,17 @@ function AppRouter() {
                     <Route path="pedidos/:id" element={<DetallePedido />} />
                     <Route path="historial" element={<HistorialEntregas />} />
                     <Route path="perfil" element={<PerfilDomiciliario />} />
+                </Route>
+
+                {/* Épica 6 — Login → Inicio → Pedidos (Pendientes · Asignados · Despacho de pedidos) */}
+                <Route path="/despachador" element={<RutaProtegida rolRequerido="despachador"><DespachadorLayout /></RutaProtegida>}>
+                    <Route index element={<Navigate to="pedidos/pendientes" replace />} />
+                    <Route path="pedidos" element={<Navigate to="pendientes" replace />} />
+                    <Route path="pedidos/pendientes" element={<PedidosDespacho key="pendientes" vista="pendientes" />} />
+                    <Route path="pedidos/asignados" element={<PedidosDespacho key="asignados" vista="asignados" />} />
+                    <Route path="pedidos/despacho" element={<PedidosDespacho key="despacho" vista="despacho" />} />
+                    <Route path="pedidos/:origen/:id" element={<DetallePedidoDespacho />} />
+                    <Route path="perfil" element={<PerfilDespachador />} />
                 </Route>
 
                 <Route path="*" element={<div style={{ textAlign: 'center', marginTop: '50px' }}><h2>404 - Página no encontrada</h2></div>} />

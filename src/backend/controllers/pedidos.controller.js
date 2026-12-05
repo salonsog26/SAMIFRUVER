@@ -86,6 +86,10 @@ const aPedido = (p, items = []) => {
             ? { nombre: p.repartidor_nombre, vehiculo: p.repartidor_vehiculo, telefono: p.repartidor_telefono }
             : null,
         devolucionIniciada: Boolean(p.devolucion_iniciada),
+        // Épica 6: despacho interno (no cambia el estado que ve el cliente).
+        asignadoEn: iso(p.asignado_en),
+        preparadoEn: iso(p.preparado_en),
+        despachadoEn: iso(p.despachado_en),
         creadoEn: iso(p.creado_en),
         canceladoEn: iso(p.cancelado_en),
         entregadoEn: iso(p.entregado_en),
@@ -346,6 +350,7 @@ const asignarDomiciliarioHttp = asincrono(async (req, res) => {
             `UPDATE pedidos SET
                 domiciliario_id = $2,
                 entrega_estimada = $3,
+                asignado_en = now(),
                 estado = CASE WHEN estado = 'recibido' THEN 'preparacion' ELSE estado END,
                 preparacion_en = CASE WHEN estado = 'recibido' THEN now() ELSE preparacion_en END
              WHERE id = $1 AND estado IN ('recibido', 'preparacion')

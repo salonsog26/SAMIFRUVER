@@ -12,6 +12,7 @@ const MSJ_PRIMERO_INICIAR = 'Primero debes iniciar la entrega para poder confirm
 const MSJ_CANCELADO = 'Este pedido fue cancelado y no se puede entregar.';
 const MSJ_YA_ENTREGADO = 'Este pedido ya fue entregado.';
 const MSJ_NO_LISTO = 'Este pedido todavía no está listo para iniciar la entrega.';
+const MSJ_SIN_DESPACHO = 'El despachador aún no ha confirmado el despacho de este pedido.';
 
 const responderError = (res, error) => res.status(error.status).json({ mensaje: error.mensaje });
 
@@ -100,7 +101,7 @@ const motivoDeRechazo = async (id, domiciliarioId) => {
     return rows[0].estado;
 };
 
-// POST /api/domicilios/pedidos/:id/iniciar  — solo desde "preparacion"
+// POST /api/domicilios/pedidos/:id/iniciar  — solo desde "preparacion" y con el despacho confirmado (Épica 6)
 const iniciarEntrega = asincrono(async (req, res) => {
     const id = idDeUrl(req.params.id);
     if (id === null) return res.status(404).json({ mensaje: MSJ_NO_ENCONTRADO });
@@ -109,13 +110,14 @@ const iniciarEntrega = asincrono(async (req, res) => {
         const r = await query(
             `UPDATE pedidos SET estado = 'en_camino', en_camino_en = now(),
                 repartidor_nombre = $3, repartidor_vehiculo = $4, repartidor_telefono = $5
-             WHERE id = $1 AND domiciliario_id = $2 AND estado = 'preparacion'
+             WHERE id = $1 AND domiciliario_id = $2 AND estado = 'preparacion' AND despachado_en IS NOT NULL
              RETURNING id`,
             [id, dom.id, dom.nombre, dom.vehiculo, dom.telefono]
         );
         if (!r.rows[0]) {
             const estado = await motivoDeRechazo(id, dom.id);
-            throw new ErrorNegocio(409, estado === 'en_camino' ? 'La entrega ya fue iniciada.' : MSJ_NO_LISTO);
+            if (estado === 'en_camino') throw new ErrorNegocio(409, 'La entrega ya fue iniciada.');
+            throw new ErrorNegocio(409, estado === 'preparacion' ? MSJ_SIN_DESPACHO : MSJ_NO_LISTO);
         }
         const filas = await filasAsignadas(dom.id, id);
         res.json({ mensaje: MSJ_INICIADO, pedido: await pedidoCompleto(filas[0]) });

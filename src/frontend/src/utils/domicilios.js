@@ -44,6 +44,10 @@ export const MSJ_SIN_PEDIDOS = 'No tienes pedidos asignados por el momento';
 export const MSJ_SIN_PEDIDOS_DETALLE = 'Te avisaremos cuando se te asigne un nuevo pedido';
 export const MSJ_DISPONIBLE = 'Disponible para nuevas entregas';
 export const MSJ_CONTACTO = 'Coordina los detalles de la entrega con tu cliente.';
+// Épica 6: el despachador confirma el despacho antes de que el domiciliario pueda salir.
+export const MSJ_ESPERANDO_DESPACHO = 'El despachador aún no ha confirmado el despacho. Podrás iniciar la entrega cuando el pedido esté listo para recoger.';
+export const MSJ_LISTO_RECOGER = 'Pedido listo para recoger';
+export const MSJ_LISTO_RECOGER_DETALLE = 'El despachador confirmó el despacho. Ya puedes iniciar la entrega.';
 
 export const ETIQUETA_PAGO = { tarjeta: 'Tarjeta débito/crédito', mercadopago: 'Mercado Pago', efectivo: 'Efectivo' };
 export const ETIQUETA_PAGO_ESTADO = { aprobado: 'Aprobado', pendiente: 'Pendiente', recibido: 'Recibido' };
