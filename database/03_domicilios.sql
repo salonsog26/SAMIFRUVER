@@ -21,12 +21,7 @@ ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS dir_indicaciones VARCHAR(200) NOT N
 ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS domiciliario_id INTEGER REFERENCES domiciliarios (id);
 ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS entrega_estimada TIMESTAMPTZ;
 
-ALTER TABLE pedidos DROP CONSTRAINT IF EXISTS pedidos_metodo_pago_check;
-ALTER TABLE pedidos ADD CONSTRAINT pedidos_metodo_pago_check
-    CHECK (metodo_pago IN ('tarjeta', 'mercadopago', 'efectivo'));
-
-ALTER TABLE pedidos DROP CONSTRAINT IF EXISTS pedidos_pago_estado_check;
-ALTER TABLE pedidos ADD CONSTRAINT pedidos_pago_estado_check
-    CHECK (pago_estado IN ('aprobado', 'pendiente', 'recibido'));
+-- Los checks de metodo_pago y pago_estado los define 03_e4_migracion.sql (Épica 4), que npm run db:init ejecuta
+-- al final. No se recrean aquí: una base con pedidos de la Épica 4 ('devolucion_en_proceso', 'anulado'...) los rechazaría.
 
 CREATE INDEX IF NOT EXISTS ix_pedidos_domiciliario ON pedidos (domiciliario_id, estado);

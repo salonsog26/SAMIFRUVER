@@ -8,6 +8,7 @@ const clientesRoutes = require('./routes/clientes.routes');
 const pedidosRoutes = require('./routes/pedidos.routes');
 const domiciliosRoutes = require('./routes/domicilios.routes');
 const despachoRoutes = require('./routes/despacho.routes');
+const metodosPagoRoutes = require('./routes/metodos-pago.routes');
 
 const app = express();
 const origenesPermitidos = (process.env.CORS_ORIGIN || '').split(',').map((s) => s.trim()).filter(Boolean);
@@ -19,7 +20,6 @@ app.use(cors({
         cb(null, origenesPermitidos.includes(origin) || esVercelDelProyecto.test(origin));
     },
 }));
-app.use(cors({ origin: process.env.CORS_ORIGIN || true }));
 // 6 MB: las fotos de producto viajan como imagen en base64 (máx. 2 MB de archivo).
 app.use(express.json({ limit: '6mb' }));
 
@@ -29,6 +29,7 @@ app.use('/api/productos', productosRoutes);
 app.use('/api/pedidos', pedidosRoutes);
 app.use('/api/domicilios', domiciliosRoutes);
 app.use('/api/despacho', despachoRoutes);
+app.use('/api/metodos-pago', metodosPagoRoutes);
 
 app.get('/api/health', async (req, res) => {
     try {

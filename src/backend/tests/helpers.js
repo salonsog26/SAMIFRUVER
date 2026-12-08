@@ -65,6 +65,25 @@ export function prepararEntorno() {
         db: db.public,
         // Devuelve las filas de una tabla ('clientes', 'productos', ...) ordenadas por id.
         leerTabla: (nombre) => db.public.many(`SELECT * FROM ${nombre} ORDER BY id`),
+        // Ejecuta SQL directo (para preparar casos que la API no permite, como una tarjeta ya vencida).
+        ejecutar: (sql) => db.public.none(sql),
         limpiar: () => cerrar()
     };
+}
+
+// Tarjetas de prueba (E4). Ambas pasan el algoritmo de Luhn; la pasarela simulada rechaza la que termina en 0002.
+export const TARJETA_OK = { titular: 'Ana Pérez', numero: '4242 4242 4242 4242', vencimiento: '08/40', cvv: '123' };
+export const TARJETA_RECHAZADA = { titular: 'Ana Pérez', numero: '4000 0000 0000 0002', vencimiento: '08/40', cvv: '123' };
+// Guarda una tarjeta del cliente por la API y devuelve su id.
+export async function guardarTarjeta(api, clienteId = 1, tarjeta = TARJETA_OK) {
+    const r = await api.post('/api/metodos-pago').set({ 'X-Cliente-Id': String(clienteId) }).send(tarjeta);
+    if (r.status !== 201) throw new Error(`No se pudo guardar la tarjeta de prueba: ${r.status} ${JSON.stringify(r.body)}`);
+    return r.body.metodo.id;
+}
+// Id de la primera tarjeta guardada del cliente; si no tiene ninguna, guarda la de prueba.
+// Sirve para crear pedidos con tarjeta (desde la Épica 4 se paga con una tarjeta guardada).
+export async function tarjetaGuardada(api, clienteId = 1) {
+    const r = await api.get('/api/metodos-pago').set({ 'X-Cliente-Id': String(clienteId) });
+    const existente = r.body && Array.isArray(r.body.metodos) ? r.body.metodos[0] : null;
+    return existente ? existente.id : guardarTarjeta(api, clienteId);
 }
