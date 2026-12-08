@@ -10,7 +10,15 @@ const domiciliosRoutes = require('./routes/domicilios.routes');
 const despachoRoutes = require('./routes/despacho.routes');
 
 const app = express();
+const origenesPermitidos = (process.env.CORS_ORIGIN || '').split(',').map((s) => s.trim()).filter(Boolean);
+const esVercelDelProyecto = /^https:\/\/samifruver[a-z0-9-]*\.vercel\.app$/;
 
+app.use(cors({
+    origin(origin, cb) {
+        if (!origin || origenesPermitidos.length === 0) return cb(null, true);
+        cb(null, origenesPermitidos.includes(origin) || esVercelDelProyecto.test(origin));
+    },
+}));
 app.use(cors({ origin: process.env.CORS_ORIGIN || true }));
 // 6 MB: las fotos de producto viajan como imagen en base64 (máx. 2 MB de archivo).
 app.use(express.json({ limit: '6mb' }));
