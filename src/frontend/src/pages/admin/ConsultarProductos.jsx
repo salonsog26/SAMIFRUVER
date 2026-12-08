@@ -6,6 +6,7 @@ import ProductTable from '../../components/admin/ProductTable';
 import Alert from '../../components/ui/Alert';
 import Modal from '../../components/ui/Modal';
 import { useProductos } from '../../context/ProductosContext';
+import { filtrarProductos } from '../../utils/productos';
 import '../../styles/variables.css';
 
 function ConsultarProductos() {
@@ -24,9 +25,7 @@ function ConsultarProductos() {
     }, [location, navigate]);
 
     const termino = busqueda.trim().toLowerCase();
-    const resultados = termino
-        ? productos.filter((producto) => producto.nombre.toLowerCase().includes(termino))
-        : productos;
+    const resultados = filtrarProductos(productos, busqueda);
 
     const confirmarEliminar = async () => {
         try {

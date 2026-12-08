@@ -25,9 +25,11 @@ describe('E1-HU1 Registrar producto (API)', () => {
         ['precio cero', { precio: 0 }],
         ['precio negativo', { precio: -5 }],
         ['precio no numérico', { precio: 'abc' }],
+        ['precio con ceros a la izquierda', { precio: '002800' }],
         ['categoría vacía', { categoria: '' }],
         ['categoría fuera de la lista', { categoria: 'Carnes' }],
         ['stock negativo', { stock: -1 }],
+        ['stock en cero', { stock: 0 }],
         ['stock no numérico', { stock: 'mucho' }],
         ['unidad inválida', { unidad: 'tonelada' }]
     ])('E1-HU1 ESC3: campos inválidos (%s) → 400 y no guarda', async (_n, cambio) => {
@@ -55,5 +57,26 @@ describe('E1-HU2 Actualizar producto (API)', () => {
         const r = await env.api.put('/api/productos/1').send({ nombre: 'Tomate chonto', precio: 3500, categoria: 'Verduras', stock: 15, unidad: 'lb' });
         expect(r.status).toBe(200);
         expect(env.leerTabla('productos')[0].precio).toBe(3500);
+    });
+    it('E1_HU2_CA1_CP3: precio vacío → 400 y el producto no se modifica', async () => {
+        const antes = env.leerTabla('productos')[0];
+        const r = await env.api.put('/api/productos/1').send({ nombre: 'Jengibre', unidad: 'unidad', precio: '', categoria: 'Especias', stock: 45 });
+        expect(r.status).toBe(400);
+        const despues = env.leerTabla('productos')[0];
+        expect(despues.precio).toBe(antes.precio);
+        expect(despues.nombre).toBe(antes.nombre);
+    });
+    it('E1_HU2_CA3_CP2: precio con ceros a la izquierda ("002800") → 400 y no se modifica', async () => {
+        const antes = env.leerTabla('productos')[1];
+        const r = await env.api.put('/api/productos/2').send({ nombre: 'Jengibre', unidad: 'lb', precio: '002800', categoria: 'Especias', stock: 45 });
+        expect(r.status).toBe(400);
+        const despues = env.leerTabla('productos')[1];
+        expect(despues.precio).toBe(antes.precio);
+        expect(despues.nombre).toBe(antes.nombre);
+    });
+    it('E1_HU2: stock en cero → 400 y no se modifica', async () => {
+        const r = await env.api.put('/api/productos/1').send({ nombre: 'Tomate', precio: 3000, categoria: 'Verduras', stock: 0, unidad: 'lb' });
+        expect(r.status).toBe(400);
+        expect(Number(env.leerTabla('productos')[0].stock)).toBe(20);
     });
 });

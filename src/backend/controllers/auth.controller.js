@@ -1,4 +1,4 @@
-// src/backend/controllers/auth.controller.js — inicio de sesión unificado (admin y cliente)
+// src/backend/controllers/auth.controller.js — inicio de sesión unificado (admin, cliente, domiciliario y despachador)
 const { query } = require('../lib/db');
 const { esTexto, asincrono } = require('../lib/util');
 const passwords = require('../lib/passwords');
@@ -6,9 +6,10 @@ const passwords = require('../lib/passwords');
 const TOKEN_ADMIN = 'mock-token-samifruber-12345';
 const MSJ_INCORRECTO = 'La información de inicio de sesión que ingresaste es incorrecta.';
 
+// El correo se normaliza (espacios/extremos y mayúsculas); la contraseña se compara exactamente como llega.
 const normalizar = (body) => ({
     correo: esTexto(body && body.correo) ? body.correo.trim().toLowerCase() : '',
-    password: esTexto(body && body.password) ? body.password.trim() : ''
+    password: esTexto(body && body.password) ? body.password : ''
 });
 
 const login = asincrono(async (req, res) => {
@@ -53,6 +54,21 @@ const login = asincrono(async (req, res) => {
                 mensaje: 'Inicio de sesión exitoso',
                 token: 'mock-token-domiciliario-' + domiciliario.id,
                 usuario: { ...datos, rol: 'domiciliario' }
+            });
+        }
+
+        // 4) ¿Es despachador? (Épica 6)
+        const despachador = (await query(
+            'SELECT id, nombre, correo, telefono, foto, password_hash FROM despachadores WHERE LOWER(correo) = $1',
+            [correo]
+        )).rows[0];
+        if (despachador && (await passwords.verificar(password, despachador.password_hash))) {
+            const { password_hash, ...datos } = despachador;
+            return res.json({
+                success: true,
+                mensaje: 'Inicio de sesión exitoso',
+                token: 'mock-token-despachador-' + despachador.id,
+                usuario: { ...datos, rol: 'despachador' }
             });
         }
     }

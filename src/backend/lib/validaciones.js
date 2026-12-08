@@ -15,10 +15,11 @@ const validarCamposProducto = (body) => {
     if (nombre.length < 2 || nombre.length > 60 || !REGEX_NOMBRE.test(nombre)) {
         return 'El nombre debe tener entre 2 y 60 caracteres y solo letras, números o espacios.';
     }
+    if (esTexto(body.precio) && /^0+\d/.test(body.precio.trim())) return 'El precio no puede tener ceros a la izquierda.';
     if (!esNumero(body.precio) || Number(body.precio) <= 0) return 'El precio debe ser un número mayor a 0.';
     if (!esTexto(body.categoria) || !body.categoria.trim()) return 'La categoría es obligatoria.';
     if (!CATEGORIAS.includes(body.categoria)) return 'La categoría no es válida.';
-    if (!esNumero(body.stock) || Number(body.stock) < 0) return 'El stock debe ser un número mayor o igual a 0.';
+    if (!esNumero(body.stock) || Number(body.stock) <= 0) return 'El stock debe ser un número mayor que 0.';
     if (body.unidad !== undefined && !UNIDADES.includes(body.unidad)) return 'La unidad no es válida.';
     return null;
 };
@@ -52,7 +53,8 @@ const validarCamposCliente = (body, { conPassword = true, conExtras = false } = 
     }
 
     if (conPassword) {
-        // Solo espacios cuenta como vacío; se mide sin espacios en los extremos (el login también los recorta).
+        // Solo espacios cuenta como vacío; se mide sin espacios en los extremos
+        // (el login compara la contraseña exacta, por eso aquí solo se valida longitud).
         const pass = esTexto(body.password) ? body.password.trim() : '';
         if (!pass) errores.password = MSJ_OBLIGATORIO;
         else if (pass.length < 8) errores.password = 'La contraseña debe tener mínimo 8 caracteres';

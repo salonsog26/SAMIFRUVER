@@ -55,6 +55,7 @@ function Login() {
             // así el botón "atrás" ya no puede volver a esta pantalla tras iniciar sesión.
             const destino = resultado.usuario.rol === 'admin' ? '/admin/productos'
                 : resultado.usuario.rol === 'domiciliario' ? '/domiciliario/pedidos'
+                : resultado.usuario.rol === 'despachador' ? '/despachador/pedidos/pendientes'
                 : '/';
             navigate(destino, { replace: true });
             return;

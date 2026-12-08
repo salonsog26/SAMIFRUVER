@@ -6,6 +6,7 @@ import ProductForm from '../../components/forms/ProductForm';
 import Alert from '../../components/ui/Alert';
 import Modal from '../../components/ui/Modal';
 import { useProductos, validarProducto } from '../../context/ProductosContext';
+import { sonProductosIguales } from '../../utils/productos';
 import '../../styles/variables.css';
 
 function EditarProducto() {
@@ -26,13 +27,6 @@ function EditarProducto() {
         setDatosPendientes(null);
     }, [id]);
 
-    const sonIguales = (a, b) =>
-        a.nombre.trim() === b.nombre.trim() &&
-        String(a.precio) === String(b.precio) &&
-        a.categoria === b.categoria &&
-        String(a.stock) === String(b.stock) &&
-        (a.unidad || 'lb') === (b.unidad || 'lb');
-
     const manejarGuardar = async (datosFormulario) => {
         const nuevosErrores = validarProducto(datosFormulario);
         setErrores(nuevosErrores);
@@ -41,7 +35,7 @@ function EditarProducto() {
             return;
         }
 
-        if (sonIguales(producto, datosFormulario)) {
+        if (sonProductosIguales(producto, datosFormulario)) {
             setAlerta({
                 tipo: 'advertencia',
                 mensaje: 'No se detectaron cambios. La información del producto se mantiene igual.',
@@ -67,7 +61,7 @@ function EditarProducto() {
     };
 
     const manejarCancelar = (datosFormulario) => {
-        if (sonIguales(producto, datosFormulario)) {
+        if (sonProductosIguales(producto, datosFormulario)) {
             navigate('/admin/productos');
         } else {
             setDatosPendientes(datosFormulario);

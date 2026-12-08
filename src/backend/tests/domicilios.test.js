@@ -1,7 +1,7 @@
 // Pruebas del portal del domiciliario (Épica 5: E5-HU1, E5-HU2, E5-HU3).
 // Base en memoria con el esquema real del proyecto (ver helpers.js).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { prepararEntorno } from './helpers.js';
+import { prepararEntorno, tarjetaGuardada } from './helpers.js';
 
 let env;
 beforeEach(() => { process.env.ADMIN_KEY = 'clave-admin'; env = prepararEntorno(); });
@@ -19,12 +19,20 @@ const cuerpoPedido = (extra = {}) => ({
 });
 
 // Crea un pedido como cliente y lo asigna al domiciliario indicado (queda en "preparacion").
-async function crearAsignado({ cliente = 1, dom = 1, metodoPago = 'tarjeta', entregaEstimada } = {}) {
-    const r = await env.api.post('/api/pedidos').set(comoCliente(cliente)).send(cuerpoPedido({ metodoPago }));
+// Desde la Épica 6 el domiciliario solo puede iniciar la entrega de un pedido despachado: por defecto
+// el despachador lo marca como preparado y confirma el despacho (despachado: false lo deja sin despachar).
+const COMO_DESPACHADOR = { 'X-Despachador-Id': '1' };
+async function crearAsignado({ cliente = 1, dom = 1, metodoPago = 'tarjeta', entregaEstimada, despachado = true } = {}) {
+    const tarjeta = metodoPago === 'tarjeta' ? { metodoPagoId: await tarjetaGuardada(env.api, cliente) } : {};
+    const r = await env.api.post('/api/pedidos').set(comoCliente(cliente)).send(cuerpoPedido({ metodoPago, ...tarjeta }));
     expect(r.status).toBe(201);
     const id = r.body.pedido.id;
     const a = await env.api.post(`/api/pedidos/${id}/asignar`).set(ADMIN).send({ domiciliarioId: dom, entregaEstimada });
     expect(a.status).toBe(200);
+    if (despachado) {
+        expect((await env.api.post(`/api/despacho/pedidos/${id}/preparado`).set(COMO_DESPACHADOR)).status).toBe(200);
+        expect((await env.api.post(`/api/despacho/pedidos/${id}/despachar`).set(COMO_DESPACHADOR)).status).toBe(200);
+    }
     return id;
 }
 
@@ -89,6 +97,14 @@ describe('E5-HU1 Actualizar el estado del domicilio', () => {
         expect(fila.en_camino_en).toBeTruthy();
     });
 
+    it('E6: no permite iniciar la entrega si el despachador no ha confirmado el despacho', async () => {
+        const id = await crearAsignado({ despachado: false });
+        const r = await env.api.post(`/api/domicilios/pedidos/${id}/iniciar`).set(comoDom(1));
+        expect(r.status).toBe(409);
+        expect(r.body.mensaje).toBe('El despachador aún no ha confirmado el despacho de este pedido.');
+        expect(env.leerTabla('pedidos').find((x) => x.id === id).estado).toBe('preparacion');
+    });
+
     it('no permite iniciar dos veces la misma entrega', async () => {
         const id = await crearAsignado();
         await env.api.post(`/api/domicilios/pedidos/${id}/iniciar`).set(comoDom(1));
@@ -146,7 +162,7 @@ describe('E5-HU1 Actualizar el estado del domicilio', () => {
         expect(antes.body.pedido).toMatchObject({ metodoPago: 'efectivo', pagoEstado: 'pendiente', total: 15000 });
         const r = await env.api.post(`/api/domicilios/pedidos/${fila.id}/confirmar`).set(comoDom(1));
         expect(r.status).toBe(200);
-        expect(r.body.pedido).toMatchObject({ estado: 'entregado', pagoEstado: 'recibido', pagoDetalle: 'Efectivo recibido' });
+        expect(r.body.pedido).toMatchObject({ estado: 'entregado', pagoEstado: 'aprobado', pagoDetalle: 'Efectivo recibido' });
     });
 
     it('ESC4: pedido cancelado por el cliente → no se puede iniciar ni confirmar', async () => {

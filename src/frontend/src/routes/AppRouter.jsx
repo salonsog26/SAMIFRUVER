@@ -10,6 +10,7 @@ import Carrito from '../pages/public/Carrito';
 import PedidoCreado from '../pages/public/PedidoCreado';
 import Pedidos from '../pages/public/Pedidos';
 import SeguimientoPedido from '../pages/public/SeguimientoPedido';
+import MetodosPago from '../pages/public/MetodosPago';
 
 import ConsultarProductos from '../pages/admin/ConsultarProductos';
 import RegistrarProducto from '../pages/admin/RegistrarProducto';
@@ -20,6 +21,11 @@ import MisPedidos from '../pages/domiciliario/MisPedidos';
 import DetallePedido from '../pages/domiciliario/DetallePedido';
 import HistorialEntregas from '../pages/domiciliario/HistorialEntregas';
 import PerfilDomiciliario from '../pages/domiciliario/PerfilDomiciliario';
+
+import DespachadorLayout from '../components/despachador/DespachadorLayout';
+import PedidosDespacho from '../pages/despachador/PedidosDespacho';
+import DetallePedidoDespacho from '../pages/despachador/DetallePedidoDespacho';
+import PerfilDespachador from '../pages/despachador/PerfilDespachador';
 
 import RutaProtegida from './RutaProtegida';
 
@@ -39,6 +45,8 @@ function AppRouter() {
                 <Route path="/pedidos" element={<RutaProtegida rolRequerido="cliente"><Pedidos /></RutaProtegida>} />
                 <Route path="/pedidos/:id" element={<RutaProtegida rolRequerido="cliente"><SeguimientoPedido /></RutaProtegida>} />
 
+                <Route path="/metodos-pago" element={<RutaProtegida rolRequerido="cliente"><MetodosPago /></RutaProtegida>} />
+
                 <Route path="/admin/dashboard" element={<Navigate to="/admin/productos" replace />} />
                 <Route path="/admin/productos" element={<RutaProtegida rolRequerido="admin"><ConsultarProductos /></RutaProtegida>} />
                 <Route path="/admin/productos/nuevo" element={<RutaProtegida rolRequerido="admin"><RegistrarProducto /></RutaProtegida>} />
@@ -50,6 +58,17 @@ function AppRouter() {
                     <Route path="pedidos/:id" element={<DetallePedido />} />
                     <Route path="historial" element={<HistorialEntregas />} />
                     <Route path="perfil" element={<PerfilDomiciliario />} />
+                </Route>
+
+                {/* Épica 6 — Login → Inicio → Pedidos (Pendientes · Asignados · Despacho de pedidos) */}
+                <Route path="/despachador" element={<RutaProtegida rolRequerido="despachador"><DespachadorLayout /></RutaProtegida>}>
+                    <Route index element={<Navigate to="pedidos/pendientes" replace />} />
+                    <Route path="pedidos" element={<Navigate to="pendientes" replace />} />
+                    <Route path="pedidos/pendientes" element={<PedidosDespacho key="pendientes" vista="pendientes" />} />
+                    <Route path="pedidos/asignados" element={<PedidosDespacho key="asignados" vista="asignados" />} />
+                    <Route path="pedidos/despacho" element={<PedidosDespacho key="despacho" vista="despacho" />} />
+                    <Route path="pedidos/:origen/:id" element={<DetallePedidoDespacho />} />
+                    <Route path="perfil" element={<PerfilDespachador />} />
                 </Route>
 
                 <Route path="*" element={<div style={{ textAlign: 'center', marginTop: '50px' }}><h2>404 - Página no encontrada</h2></div>} />

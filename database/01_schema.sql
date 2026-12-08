@@ -51,6 +51,18 @@ CREATE TABLE IF NOT EXISTS domiciliarios (
 );
 CREATE UNIQUE INDEX IF NOT EXISTS ux_domiciliarios_correo ON domiciliarios (LOWER(correo));
 
+-- Despachadores (Épica 6). Asignan domiciliarios y confirman el despacho interno de los pedidos.
+CREATE TABLE IF NOT EXISTS despachadores (
+    id              SERIAL PRIMARY KEY,
+    nombre          VARCHAR(60)  NOT NULL,
+    correo          VARCHAR(120) NOT NULL,
+    telefono        VARCHAR(30)  NOT NULL DEFAULT '',
+    foto            TEXT         NOT NULL DEFAULT '',
+    password_hash   TEXT         NOT NULL,
+    creado_en       TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+CREATE UNIQUE INDEX IF NOT EXISTS ux_despachadores_correo ON despachadores (LOWER(correo));
+
 -- Productos del catálogo (Épica 1: HU1 registrar, HU2 actualizar, HU3 consultar).
 CREATE TABLE IF NOT EXISTS productos (
     id              SERIAL PRIMARY KEY,
@@ -66,6 +78,23 @@ CREATE TABLE IF NOT EXISTS productos (
 -- No puede haber dos productos con el mismo nombre (sin importar mayúsculas).
 CREATE UNIQUE INDEX IF NOT EXISTS ux_productos_nombre ON productos (LOWER(nombre));
 CREATE INDEX IF NOT EXISTS ix_productos_categoria ON productos (categoria_id);
+
+-- =====================================================================
+-- Épica 4 — Gestión de Pago (E4-HU3): tarjetas guardadas del cliente.
+-- Solo se guardan marca, últimos 4 dígitos, titular y vencimiento. NUNCA el número completo ni el CVV.
+-- =====================================================================
+CREATE TABLE IF NOT EXISTS metodos_pago (
+    id              SERIAL PRIMARY KEY,
+    cliente_id      INTEGER      NOT NULL REFERENCES clientes (id) ON DELETE CASCADE,
+    marca           VARCHAR(12)  NOT NULL CHECK (marca IN ('visa', 'mastercard')),
+    ultimos4        VARCHAR(4)   NOT NULL,
+    titular         VARCHAR(80)  NOT NULL,
+    vence_mes       INTEGER      NOT NULL CHECK (vence_mes BETWEEN 1 AND 12),
+    vence_anio      INTEGER      NOT NULL CHECK (vence_anio BETWEEN 2000 AND 2099),
+    predeterminada  BOOLEAN      NOT NULL DEFAULT FALSE,
+    creado_en       TIMESTAMPTZ  NOT NULL DEFAULT now()
+);
+CREATE INDEX IF NOT EXISTS ix_metodos_pago_cliente ON metodos_pago (cliente_id);
 
 -- =====================================================================
 -- Épica 3 — Gestión de Pedidos
@@ -84,11 +113,16 @@ CREATE TABLE IF NOT EXISTS pedidos (
     subtotal             NUMERIC(12,2)  NOT NULL CHECK (subtotal >= 0),
     domicilio            NUMERIC(12,2)  NOT NULL DEFAULT 0 CHECK (domicilio >= 0),
     total                NUMERIC(12,2)  NOT NULL CHECK (total >= 0),
-    metodo_pago          VARCHAR(15)    NOT NULL CHECK (metodo_pago IN ('tarjeta', 'mercadopago', 'efectivo')),
+    metodo_pago          VARCHAR(15)    NOT NULL CHECK (metodo_pago IN ('tarjeta', 'efectivo')),
     pago_detalle         VARCHAR(60)    NOT NULL DEFAULT '',
-    -- aprobado: tarjeta o Mercado Pago al crear el pedido. pendiente/recibido: efectivo, se cobra al entregar.
-    pago_estado          VARCHAR(15)    NOT NULL DEFAULT 'aprobado'
-                         CHECK (pago_estado IN ('aprobado', 'pendiente', 'recibido')),
+    -- Épica 4 (pagos): estado del pago y datos del cobro / reintegro (el pago es simulado, no hay cobro real).
+    pago_estado          VARCHAR(25)    NOT NULL DEFAULT 'pendiente'
+                         CHECK (pago_estado IN ('pendiente', 'aprobado', 'devolucion_en_proceso', 'devuelto', 'anulado')),
+    pago_referencia      VARCHAR(20),
+    pagado_en            TIMESTAMPTZ,
+    metodo_pago_id       INTEGER,
+    devolucion_ref       VARCHAR(20),
+    devuelto_en          TIMESTAMPTZ,
     dir_alias            VARCHAR(40)    NOT NULL DEFAULT 'Casa',
     dir_nombre           VARCHAR(80)    NOT NULL DEFAULT '',
     dir_linea            VARCHAR(160)   NOT NULL,
@@ -101,6 +135,13 @@ CREATE TABLE IF NOT EXISTS pedidos (
     repartidor_vehiculo  VARCHAR(40),
     repartidor_telefono  VARCHAR(30),
     devolucion_iniciada  BOOLEAN        NOT NULL DEFAULT FALSE,
+    -- Épica 6 (despacho interno). No cambian el "estado" que ve el cliente:
+    -- asignado_en = hora de asignación del domiciliario, preparado_en = el pedido quedó listo para entregar,
+    -- despachado_en / despachador_id = el despachador entregó el pedido al domiciliario.
+    asignado_en          TIMESTAMPTZ,
+    preparado_en         TIMESTAMPTZ,
+    despachado_en        TIMESTAMPTZ,
+    despachador_id       INTEGER        REFERENCES despachadores (id),
     creado_en            TIMESTAMPTZ    NOT NULL DEFAULT now(),
     preparacion_en       TIMESTAMPTZ,
     en_camino_en         TIMESTAMPTZ,

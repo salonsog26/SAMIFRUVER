@@ -6,7 +6,8 @@ import { Franja } from '../../components/pedidos/Estados';
 import {
     listarPedidosDomiciliario, hora12,
     MSJ_NUEVO_PEDIDO, MSJ_NUEVO_DETALLE, MSJ_PEDIDO_CANCELADO,
-    MSJ_SIN_PEDIDOS, MSJ_SIN_PEDIDOS_DETALLE, MSJ_DISPONIBLE
+    MSJ_SIN_PEDIDOS, MSJ_SIN_PEDIDOS_DETALLE, MSJ_DISPONIBLE,
+    MSJ_LISTO_RECOGER, MSJ_LISTO_RECOGER_DETALLE
 } from '../../utils/domicilios';
 import { etiquetaEstado } from '../../utils/pedidos';
 import { useDomiciliarioAvisos } from '../../context/DomiciliarioAvisosContext';
@@ -37,6 +38,7 @@ function MisPedidos() {
     const [nuevos, setNuevos] = useState(() => new Set());
     const [toasts, setToasts] = useState([]);
     const conocidos = useRef(null);                // Map(id → estado) de la última carga
+    const despachados = useRef(new Map());         // Map(id → despachadoEn) — Épica 6: aviso "listo para recoger"
     const { agregarAviso } = useDomiciliarioAvisos();
 
     const agregarToast = useCallback((tipo, pedido) => {
@@ -65,6 +67,10 @@ function MisPedidos() {
                     setNuevos((s) => new Set(s).add(p.id));
                     agregarToast('nuevo', p);
                     agregarAviso({ tipo: 'nuevo', titulo: MSJ_NUEVO_PEDIDO, detalle: `#${p.numero}`, texto: MSJ_NUEVO_DETALLE, pedidoId: p.id });
+                } else if (antes === 'preparacion' && p.estado === 'preparacion' && p.despachadoEn && !despachados.current.get(p.id)) {
+                    // Épica 6: el despachador confirmó el despacho → el pedido está listo para recoger.
+                    agregarToast('listo', p);
+                    agregarAviso({ tipo: 'listo', titulo: MSJ_LISTO_RECOGER, detalle: `#${p.numero}`, texto: MSJ_LISTO_RECOGER_DETALLE, pedidoId: p.id });
                 } else if (ESTADOS_PENDIENTES.includes(antes) && p.estado === 'cancelado') {
                     agregarToast('cancelado', p);
                     agregarAviso({ tipo: 'cancelado', titulo: 'Pedido cancelado', detalle: `#${p.numero}`, texto: 'El cliente canceló el pedido. Fue retirado de tus entregas pendientes', pedidoId: p.id });
@@ -72,6 +78,7 @@ function MisPedidos() {
             }
         }
         conocidos.current = mapa;
+        despachados.current = new Map(lista.map((p) => [p.id, p.despachadoEn || null]));
     }, [agregarAviso, agregarToast]);
 
     useEffect(() => { cargar(); }, [cargar]);
@@ -214,18 +221,18 @@ function MisPedidos() {
 
             <div className="dom-toasts" aria-live="polite">
                 {toasts.map((t) => {
-                    const Icono = t.tipo === 'nuevo' ? CircleCheck : TriangleAlert;
+                    const Icono = t.tipo === 'cancelado' ? TriangleAlert : CircleCheck;
+                    const titulo = t.tipo === 'nuevo' ? MSJ_NUEVO_PEDIDO : t.tipo === 'listo' ? MSJ_LISTO_RECOGER : 'Pedido cancelado';
+                    const texto = t.tipo === 'nuevo' ? MSJ_NUEVO_DETALLE
+                        : t.tipo === 'listo' ? MSJ_LISTO_RECOGER_DETALLE
+                        : 'El cliente canceló el pedido. Fue retirado de tus entregas pendientes';
                     return (
                         <div key={t.id} className="dom-toast" role="status">
                             <span className="dom-toast-icono"><Icono size={20} /></span>
                             <span className="dom-toast-cuerpo">
-                                <span className="dom-toast-titulo">
-                                    {t.tipo === 'nuevo' ? MSJ_NUEVO_PEDIDO : 'Pedido cancelado'}
-                                </span>
+                                <span className="dom-toast-titulo">{titulo}</span>
                                 <span className="dom-toast-id">#{t.pedido.numero}</span>
-                                <span className="dom-toast-texto">
-                                    {t.tipo === 'nuevo' ? MSJ_NUEVO_DETALLE : 'El cliente canceló el pedido. Fue retirado de tus entregas pendientes'}
-                                </span>
+                                <span className="dom-toast-texto">{texto}</span>
                             </span>
                             <button
                                 type="button"
