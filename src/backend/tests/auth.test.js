@@ -17,6 +17,15 @@ describe('E1-HU4 Login de administrador (API)', () => {
         expect(r.body.token).toBeTruthy();
         expect(r.body.usuario.rol).toBe('admin');
     });
+    it.each([
+        ['espacios al inicio', '  admin123'],
+        ['espacios al final', 'admin123  ']
+    ])('E1_HU4_CA2: contraseña con %s → 401 y sin sesión', async (_n, password) => {
+        const r = await env.api.post('/api/auth/login').send({ correo: 'admin@samifruber.com', password });
+        expect(r.status).toBe(401);
+        expect(r.body.mensaje).toBe('La información de inicio de sesión que ingresaste es incorrecta.');
+        expect(r.body.token).toBeUndefined();
+    });
 });
 
 describe('E2-HU2 Login de cliente (API)', () => {
@@ -33,5 +42,14 @@ describe('E2-HU2 Login de cliente (API)', () => {
     });
     it('E2-HU2 ESC3: sin datos → 401', async () => {
         expect((await env.api.post('/api/clientes/login').send({})).status).toBe(401);
+    });
+    it.each([
+        ['espacios al inicio', '  clave1234'],
+        ['espacios al final', 'clave1234  ']
+    ])('E1_HU4_CA2: contraseña de cliente con %s → 401 y sin sesión', async (_n, password) => {
+        const r = await env.api.post('/api/clientes/login').send({ correo: 'ana@correo.com', password });
+        expect(r.status).toBe(401);
+        expect(r.body.mensaje).toContain('incorrecta');
+        expect(r.body.token).toBeUndefined();
     });
 });

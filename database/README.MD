@@ -14,5 +14,14 @@ Esta carpeta contiene todo lo relacionado con el modelo de datos de **SAMIFRUBER
 ## Épica 4 · Pagos
 
 - `01_schema.sql` agrega la tabla `metodos_pago` (tarjetas guardadas del cliente: **solo marca, últimos 4 dígitos, titular y vencimiento; nunca el número completo ni el CVV**) y, en `pedidos`, las columnas `pago_estado` (`pendiente`, `aprobado`, `devolucion_en_proceso`, `devuelto`, `anulado`), `pago_referencia` (TX-…), `pagado_en`, `metodo_pago_id`, `devolucion_ref` (DEV-…) y `devuelto_en`. `metodo_pago` ahora es `tarjeta` o `efectivo` (Mercado Pago ya no existe).
-- `03_e4_migracion.sql` actualiza una base que **ya tenía la Épica 3** (agrega las columnas, cambia los checks y marca los pedidos viejos como pagados). Es idempotente y `npm run db:init` la ejecuta sola después de `01_schema.sql`. Si prefieres hacerlo a mano en Supabase/Neon, pega primero `01_schema.sql` y luego `03_e4_migracion.sql` en el editor SQL.
+- `03_e4_migracion.sql` actualiza una base que **ya tenía la Épica 3** (agrega las columnas, cambia los checks y marca los pedidos viejos como pagados). Es idempotente y `npm run db:init` la ejecuta sola, **al final de las demás migraciones** (después de `05_despacho.sql`), porque vuelve a crear los checks de `metodo_pago` y `pago_estado`. Si prefieres hacerlo a mano en Supabase/Neon, pega primero `01_schema.sql`, luego `03_domicilios.sql`, `04_migracion_pedidos.sql` y `05_despacho.sql`, y al final `03_e4_migracion.sql` en el editor SQL.
 
+## Épica 6 · Despacho
+
+`05_despacho.sql` agrega la tabla `despachadores` y en `pedidos` las columnas `asignado_en`, `preparado_en`,
+`despachado_en` y `despachador_id`. Es idempotente y no borra datos: vuelve a correr `npm run db:init`.
+
+- El despacho es **interno**: no cambia el `estado` que ve el cliente. Tras confirmar el despacho el pedido
+  sigue en `preparacion` ("En preparación") hasta que el domiciliario pulsa "Iniciar entrega" (`en_camino`).
+- El domiciliario solo puede iniciar la entrega de un pedido ya despachado (`despachado_en` no nulo).
+- Despachador de demostración: `despacho@samifruver.com` / `despacho123`.

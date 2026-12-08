@@ -17,6 +17,8 @@ export function validarProducto(datos) {
         errores.precio = 'El precio es obligatorio';
     } else if (!/^\d+(\.\d+)?$/.test(String(datos.precio).trim())) {
         errores.precio = 'El precio debe ser un número válido';
+    } else if (/^0+\d/.test(String(datos.precio).trim())) {
+        errores.precio = 'El precio no puede tener ceros a la izquierda';
     } else if (Number(datos.precio) <= 0) {
         errores.precio = 'El precio debe ser mayor que cero';
     }
@@ -29,8 +31,8 @@ export function validarProducto(datos) {
         errores.stock = 'El stock es obligatorio';
     } else if (!/^\d+$/.test(String(datos.stock).trim())) {
         errores.stock = 'El stock debe ser un número entero válido (sin decimales)';
-    } else if (Number(datos.stock) < 0) {
-        errores.stock = 'El stock no puede ser negativo';
+    } else if (Number(datos.stock) <= 0) {
+        errores.stock = 'El stock debe ser mayor que cero';
     }
 
     if (!datos.unidad) {

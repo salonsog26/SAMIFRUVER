@@ -47,7 +47,7 @@ const registrarCliente = asincrono(async (req, res) => {
             `INSERT INTO clientes (nombre, correo, telefono, password_hash)
              VALUES ($1, $2, $3, $4)
              RETURNING ${COLUMNAS_PUBLICAS}`,
-            [limpiarEspacios(body.nombre), correo, limpiarEspacios(body.telefono), await passwords.hash(body.password.trim())]
+            [limpiarEspacios(body.nombre), correo, limpiarEspacios(body.telefono), await passwords.hash(body.password)]
         );
         res.status(201).json({ mensaje: 'Registro exitoso', cliente: publico(rows[0]) });
     } catch (error) {
@@ -60,7 +60,8 @@ const registrarCliente = asincrono(async (req, res) => {
 const loginCliente = asincrono(async (req, res) => {
     const body = req.body || {};
     const correo = esTexto(body.correo) ? body.correo.trim().toLowerCase() : '';
-    const password = esTexto(body.password) ? body.password.trim() : '';
+    // La contraseña se compara exactamente como llega: sin trim ni normalización.
+    const password = esTexto(body.password) ? body.password : '';
 
     let cliente = null;
     if (correo && password) {

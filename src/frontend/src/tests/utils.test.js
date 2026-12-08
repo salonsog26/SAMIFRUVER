@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { validarPerfil, validarRegistro, validarCorreoLogin, validarTelefono, OBLIGATORIO, MSJ_CORREO, MSJ_CORREO_LOGIN } from '../utils/validaciones';
+import { validarProducto } from '../context/ProductosContext';
 import { obtenerSesion, guardarSesion, cerrarSesion, obtenerToken, login } from '../utils/auth';
 import { simularFetch } from './utils.jsx';
 
@@ -24,6 +25,23 @@ describe('E2 validaciones de cliente (front)', () => {
     });
     it('E2-HU3: validarPerfil no exige contraseña', () => {
         expect(validarPerfil(ok)).toEqual({});
+    });
+});
+
+describe('validarProducto (registro y edición de producto)', () => {
+    const ok = { nombre: 'Jengibre', precio: '2800', categoria: 'Especias', stock: '45', unidad: 'unidad' };
+    it('datos válidos → sin errores', () => expect(validarProducto(ok)).toEqual({}));
+    it('precio vacío → "El precio es obligatorio"', () => {
+        expect(validarProducto({ ...ok, precio: '' }).precio).toBe('El precio es obligatorio');
+    });
+    it('precio con ceros a la izquierda → error', () => {
+        expect(validarProducto({ ...ok, precio: '002800' }).precio).toBeTruthy();
+    });
+    it('stock en cero → error', () => {
+        expect(validarProducto({ ...ok, stock: '0' }).stock).toBeTruthy();
+    });
+    it('stock vacío → "El stock es obligatorio"', () => {
+        expect(validarProducto({ ...ok, stock: '' }).stock).toBe('El stock es obligatorio');
     });
 });
 
