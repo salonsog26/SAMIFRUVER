@@ -31,6 +31,8 @@ describe('E1-HU1 Registrar producto (API)', () => {
         ['stock negativo', { stock: -1 }],
         ['stock en cero', { stock: 0 }],
         ['stock no numérico', { stock: 'mucho' }],
+        ['stock desbordado', { stock: '99999999999999999999' }],
+        ['precio desbordado', { precio: '99999999999999999999' }],
         ['unidad inválida', { unidad: 'tonelada' }]
     ])('E1-HU1 ESC3: campos inválidos (%s) → 400 y no guarda', async (_n, cambio) => {
         const r = await env.api.post('/api/productos').send({ ...valido, ...cambio });
