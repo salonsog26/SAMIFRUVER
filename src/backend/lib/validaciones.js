@@ -3,6 +3,9 @@ const { esTexto, esNumero } = require('./util');
 
 const CATEGORIAS = ['Verduras', 'Frutas', 'Especias'];
 const UNIDADES = ['lb', 'unidad'];
+// Límites para no desbordar las columnas NUMERIC(12,2) de la base de datos (evita el error 500).
+const PRECIO_MAX = 10000000;
+const STOCK_MAX = 1000000;
 const REGEX_NOMBRE = /^[\p{L}\p{N}][\p{L}\p{N} .,'()\-]*$/u;
 const REGEX_CORREO = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const REGEX_TELEFONO = /^[0-9]{7,15}$/;
@@ -17,9 +20,11 @@ const validarCamposProducto = (body) => {
     }
     if (esTexto(body.precio) && /^0+\d/.test(body.precio.trim())) return 'El precio no puede tener ceros a la izquierda.';
     if (!esNumero(body.precio) || Number(body.precio) <= 0) return 'El precio debe ser un número mayor a 0.';
+    if (Number(body.precio) > PRECIO_MAX) return 'El precio no puede superar $10.000.000.';
     if (!esTexto(body.categoria) || !body.categoria.trim()) return 'La categoría es obligatoria.';
     if (!CATEGORIAS.includes(body.categoria)) return 'La categoría no es válida.';
     if (!esNumero(body.stock) || Number(body.stock) <= 0) return 'El stock debe ser un número mayor que 0.';
+    if (Number(body.stock) > STOCK_MAX) return 'El stock no puede superar 1.000.000.';
     if (body.unidad !== undefined && !UNIDADES.includes(body.unidad)) return 'La unidad no es válida.';
     return null;
 };

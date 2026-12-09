@@ -1,6 +1,7 @@
 // src/components/public/Navbar.jsx
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
+import { ShoppingCart } from 'lucide-react';
 import { obtenerSesion } from '../../utils/auth';
 import { useCarrito } from '../../utils/carrito';
 import logo from '../../assets/logo-samifruver.png';
@@ -41,7 +42,7 @@ function Navbar({ cartCount }) {
 
             <div className="public-navbar-actions">
                 <Link to="/carrito" className="public-navbar-cart" aria-label={`Carrito, ${cantidad} ${cantidad === 1 ? 'unidad' : 'unidades'}`}>
-                    <div className="public-navbar-cart-icon" />
+                    <ShoppingCart className="public-navbar-cart-icon" size={22} aria-hidden="true" />
                     <span className="public-navbar-cart-badge">{cantidad}</span>
                 </Link>
                 {!sesion && (

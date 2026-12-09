@@ -4,6 +4,10 @@ import { API_URL } from '../utils/config';
 
 const ProductosContext = createContext(null);
 
+// Mismos topes que el backend (columnas NUMERIC(12,2)): evitan el error 500 por valores desbordados.
+export const PRECIO_MAX = 10000000;
+export const STOCK_MAX = 1000000;
+
 export function validarProducto(datos) {
     const errores = {};
     const nombre = (datos.nombre || '').trim();
@@ -21,6 +25,8 @@ export function validarProducto(datos) {
         errores.precio = 'El precio no puede tener ceros a la izquierda';
     } else if (Number(datos.precio) <= 0) {
         errores.precio = 'El precio debe ser mayor que cero';
+    } else if (Number(datos.precio) > PRECIO_MAX) {
+        errores.precio = 'El precio no puede superar $10.000.000';
     }
 
     if (!datos.categoria) {
@@ -33,6 +39,8 @@ export function validarProducto(datos) {
         errores.stock = 'El stock debe ser un número entero válido (sin decimales)';
     } else if (Number(datos.stock) <= 0) {
         errores.stock = 'El stock debe ser mayor que cero';
+    } else if (Number(datos.stock) > STOCK_MAX) {
+        errores.stock = 'El stock no puede superar 1.000.000';
     }
 
     if (!datos.unidad) {

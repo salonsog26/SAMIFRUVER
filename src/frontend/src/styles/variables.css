@@ -385,6 +385,15 @@ body {
     border: 1px solid #D92D20;
 }
 
+/* Texto de ayuda bajo los campos: explica cómo ingresar el dato (con ejemplo). */
+.form-hint {
+    display: block;
+    margin-top: 4px;
+    font-size: 12px;
+    line-height: 1.4;
+    color: #68786F;
+}
+
 .form-error-text {
     color: #D92D20;
     font-size: 12px;
@@ -773,8 +782,8 @@ body {
 
 .public-navbar-cart {
     position: relative;
-    width: 20px;
-    height: 20px;
+    width: 26px;
+    height: 26px;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -782,10 +791,7 @@ body {
 }
 
 .public-navbar-cart-icon {
-    width: 18px;
-    height: 18px;
-    border: 2px solid #3E2723;
-    border-radius: 3px;
+    color: #3E2723;
 }
 
 .public-navbar-cart-badge {
