@@ -235,12 +235,12 @@ function Perfil() {
                         </div>
 
                         <div className="perfil-grid">
-                            <AuthInput label="Nombre" placeholder="Escribe tu nombre" value={datos.nombre} onChange={cambiar('nombre')} error={errores.nombre} autoComplete="name" />
-                            <AuthInput label="Correo" type="email" placeholder="nombre@correo.com" value={datos.correo} onChange={cambiar('correo')} error={errores.correo} autoComplete="email" />
-                            <AuthInput label="Teléfono" type="tel" placeholder="300 000 0000" value={datos.telefono} onChange={cambiar('telefono')} error={errores.telefono} autoComplete="tel" />
-                            <AuthInput label="Documento" placeholder="1.023.456.789" value={datos.documento} onChange={cambiar('documento')} error={errores.documento} />
-                            <AuthInput label="Dirección" placeholder="Carrera 18 # 72–26" value={datos.direccion} onChange={cambiar('direccion')} error={errores.direccion} autoComplete="street-address" />
-                            <AuthInput label="Ciudad" placeholder="Bogotá, D. C." value={datos.ciudad} onChange={cambiar('ciudad')} error={errores.ciudad} />
+                            <AuthInput label="Nombre" placeholder="Escribe tu nombre" value={datos.nombre} onChange={cambiar('nombre')} error={errores.nombre} autoComplete="name" hint="Solo letras y espacios. Ej.: Ana Pérez" />
+                            <AuthInput label="Correo" type="email" placeholder="nombre@correo.com" value={datos.correo} onChange={cambiar('correo')} error={errores.correo} autoComplete="email" hint="Incluye el dominio. Ej.: nombre@correo.com" />
+                            <AuthInput label="Teléfono" type="tel" placeholder="300 000 0000" value={datos.telefono} onChange={cambiar('telefono')} error={errores.telefono} autoComplete="tel" hint="Solo números, de 7 a 15 dígitos. Ej.: 310 555 0182" />
+                            <AuthInput label="Documento" placeholder="1.023.456.789" value={datos.documento} onChange={cambiar('documento')} error={errores.documento} hint="Solo números (de 5 a 15 dígitos). Ej.: 1023456789" />
+                            <AuthInput label="Dirección" placeholder="Carrera 18 # 72–26" value={datos.direccion} onChange={cambiar('direccion')} error={errores.direccion} autoComplete="street-address" hint="Vía y número. Ej.: Carrera 18 # 72-26, apto. 302" />
+                            <AuthInput label="Ciudad" placeholder="Bogotá, D. C." value={datos.ciudad} onChange={cambiar('ciudad')} error={errores.ciudad} hint="Solo letras. Ej.: Popayán" />
                         </div>
 
                         <div className="perfil-acciones">

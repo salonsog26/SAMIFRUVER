@@ -83,7 +83,7 @@ function Login() {
 
                     <form noValidate onSubmit={manejarSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18, width: '100%' }}>
                         <AuthInput label="Correo electrónico" type="email" placeholder="nombre@correo.com" value={correo} onChange={manejarCambioCorreo} error={errorCorreo || credencialesInvalidas} autoComplete="email" />
-                        <AuthInput label="Contraseña" type="password" value={contrasena} onChange={manejarCambioContrasena} error={credencialesInvalidas} autoComplete="current-password" />
+                        <AuthInput label="Contraseña" type="password" value={contrasena} onChange={manejarCambioContrasena} error={credencialesInvalidas} autoComplete="current-password" hint="Escríbela exactamente como la registraste, sin espacios al inicio ni al final." />
 
                         {errorGeneral && (
                             <p style={{ color: '#D92D20', fontSize: 14, fontFamily: 'Inter', margin: 0 }}>{errorGeneral}</p>

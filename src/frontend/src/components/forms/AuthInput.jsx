@@ -3,7 +3,7 @@ import { Eye, EyeOff } from 'lucide-react';
 import '../../styles/variables.css';
 
 // Campo de formulario con etiqueta. Si type="password" muestra el botón de ojo (mostrar/ocultar).
-function AuthInput({ label, type = "text", value = "", onChange, error = "", placeholder = "", autoComplete }) {
+function AuthInput({ label, type = "text", value = "", onChange, error = "", placeholder = "", autoComplete, hint = "" }) {
     const id = useId();
     const [visible, setVisible] = useState(false);
     const esPassword = type === 'password';
@@ -45,6 +45,7 @@ function AuthInput({ label, type = "text", value = "", onChange, error = "", pla
                     </button>
                 )}
             </div>
+            {hint && !error && <span className="form-hint">{hint}</span>}
             {typeof error === 'string' && error && <span className="error-text" role="alert">{error}</span>}
         </div>
     );
