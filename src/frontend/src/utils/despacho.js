@@ -75,7 +75,7 @@ export const etiquetaPago = (metodo) => ETIQUETA_PAGO[metodo] || metodo || '';
 // Estado del cobro tal como lo muestran los mockups ("Pendiente de cobro", "No cobrado"...).
 export const etiquetaEstadoPago = (p) => {
     if (p.metodoPago === 'efectivo') {
-        if (p.pagoEstado === 'recibido') return 'Cobrado';
+        if (p.pagoEstado === 'aprobado') return 'Cobrado';
         return p.estado === 'cancelado' ? 'No cobrado' : 'Pendiente de cobro';
     }
     if (p.estado === 'cancelado' && p.devolucionIniciada) return 'Devolución iniciada';

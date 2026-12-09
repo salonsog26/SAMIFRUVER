@@ -128,7 +128,7 @@ const iniciarEntrega = asincrono(async (req, res) => {
 });
 
 // POST /api/domicilios/pedidos/:id/confirmar — solo desde "en_camino".
-// El efectivo pendiente pasa a recibido en la misma sentencia, así no se cobra dos veces.
+// El efectivo pendiente pasa a "aprobado" (cobrado) en la misma sentencia, así no se cobra dos veces.
 const confirmarEntrega = asincrono(async (req, res) => {
     const id = idDeUrl(req.params.id);
     if (id === null) return res.status(404).json({ mensaje: MSJ_NO_ENCONTRADO });
@@ -139,11 +139,13 @@ const confirmarEntrega = asincrono(async (req, res) => {
                 `UPDATE pedidos SET
                     estado = 'entregado',
                     entregado_en = now(),
-                    pago_estado = CASE WHEN metodo_pago = 'efectivo' AND pago_estado = 'pendiente' THEN 'recibido' ELSE pago_estado END,
+                    pago_estado = CASE WHEN metodo_pago = 'efectivo' AND pago_estado = 'pendiente' THEN 'aprobado' ELSE pago_estado END,
+                    pagado_en = CASE WHEN metodo_pago = 'efectivo' AND pago_estado = 'pendiente' THEN now() ELSE pagado_en END,
+                    pago_referencia = CASE WHEN metodo_pago = 'efectivo' AND pago_estado = 'pendiente' THEN $3 ELSE pago_referencia END,
                     pago_detalle = CASE WHEN metodo_pago = 'efectivo' AND pago_estado = 'pendiente' THEN 'Efectivo recibido' ELSE pago_detalle END
                  WHERE id = $1 AND domiciliario_id = $2 AND estado = 'en_camino'
                  RETURNING id`,
-                [id, dom.id]
+                [id, dom.id, `TX-${1000 + id}`]
             );
             return r.rows[0] || null;
         });

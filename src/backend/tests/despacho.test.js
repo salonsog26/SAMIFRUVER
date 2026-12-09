@@ -1,7 +1,7 @@
 // Pruebas de la gestión de despacho (Épica 6: E6-HU1, E6-HU2, E6-HU3, E6-HU4) e integración con la Épica 5.
 // Base en memoria con el esquema real del proyecto (ver helpers.js).
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { prepararEntorno } from './helpers.js';
+import { prepararEntorno, tarjetaGuardada } from './helpers.js';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const db = require('../lib/db');
@@ -16,8 +16,9 @@ const DESP = { 'X-Despachador-Id': '1' };
 const DIRECCION = { alias: 'Casa', nombre: 'Ana Pérez', linea: 'Carrera 15 # 63-42, apto. 302', ciudad: 'Bogotá', telefono: '310 555 0182' };
 
 async function crearPedido(cliente = 1) {
+    const metodoPagoId = await tarjetaGuardada(env.api, cliente);
     const r = await env.api.post('/api/pedidos').set(comoCliente(cliente))
-        .send({ items: [{ productoId: 1, cantidad: 2 }], direccion: DIRECCION, metodoPago: 'tarjeta' });
+        .send({ items: [{ productoId: 1, cantidad: 2 }], direccion: DIRECCION, metodoPago: 'tarjeta', metodoPagoId });
     expect(r.status).toBe(201);
     return r.body.pedido.id;
 }

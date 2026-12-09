@@ -19,7 +19,13 @@ ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS dir_telefono VARCHAR(30) NOT NULL D
 
 -- La columna vieja "direccion" (texto libre) ya no se usa: el backend guarda dir_*.
 -- Se conserva por compatibilidad pero se permite NULL para los INSERT actuales.
-ALTER TABLE pedidos ALTER COLUMN direccion DROP NOT NULL;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_name = 'pedidos' AND column_name = 'direccion') THEN
+        ALTER TABLE pedidos ALTER COLUMN direccion DROP NOT NULL;
+    END IF;
+END $$;
 
 -- repartidor con los nombres que usa el backend (el esquema viejo usaba repartidor_tel)
 ALTER TABLE pedidos ADD COLUMN IF NOT EXISTS repartidor_vehiculo VARCHAR(40);
@@ -47,10 +53,22 @@ ALTER TABLE pedidos ADD CONSTRAINT pedidos_domicilio_check CHECK (domicilio >= 0
 ALTER TABLE pedido_items ADD COLUMN IF NOT EXISTS nombre VARCHAR(60);
 ALTER TABLE pedido_items ADD COLUMN IF NOT EXISTS imagen TEXT NOT NULL DEFAULT '/images/producto-defecto.webp';
 ALTER TABLE pedido_items ADD COLUMN IF NOT EXISTS subtotal NUMERIC(12,2) NOT NULL DEFAULT 0;
-UPDATE pedido_items SET nombre = nombre_producto WHERE nombre IS NULL AND nombre_producto IS NOT NULL;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_name = 'pedido_items' AND column_name = 'nombre_producto') THEN
+        UPDATE pedido_items SET nombre = nombre_producto WHERE nombre IS NULL AND nombre_producto IS NOT NULL;
+    END IF;
+END $$;
 ALTER TABLE pedido_items ALTER COLUMN nombre SET NOT NULL;
 -- nombre_producto queda como columna legada; el backend inserta "nombre".
-ALTER TABLE pedido_items ALTER COLUMN nombre_producto DROP NOT NULL;
+DO $$
+BEGIN
+    IF EXISTS (SELECT 1 FROM information_schema.columns
+               WHERE table_name = 'pedido_items' AND column_name = 'nombre_producto') THEN
+        ALTER TABLE pedido_items ALTER COLUMN nombre_producto DROP NOT NULL;
+    END IF;
+END $$;
 ALTER TABLE pedido_items DROP CONSTRAINT IF EXISTS pedido_items_subtotal_check;
 ALTER TABLE pedido_items ADD CONSTRAINT pedido_items_subtotal_check CHECK (subtotal >= 0);
 

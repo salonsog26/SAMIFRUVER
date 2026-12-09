@@ -23,7 +23,7 @@ const ETAPAS_DOM = [
     { clave: 'entregado', etiqueta: 'Entregado' }
 ];
 
-const TONO_PAGO = { aprobado: 'entregado', pendiente: 'preparacion', recibido: 'entregado' };
+const TONO_PAGO = { aprobado: 'entregado', pendiente: 'preparacion', devolucion_en_proceso: 'preparacion', recibido: 'entregado' };
 
 function StepperEstado({ pedido }) {
     const porClave = Object.fromEntries((pedido.etapas || []).map((e) => [e.clave, e]));
@@ -63,7 +63,7 @@ function MapaUbicacion({ ciudad }) {
 function ResumenPago({ pedido }) {
     const efectivo = pedido.metodoPago === 'efectivo';
     const pendiente = efectivo && pedido.pagoEstado === 'pendiente';
-    const recibido = efectivo && pedido.pagoEstado === 'recibido';
+    const recibido = efectivo && pedido.pagoEstado === 'aprobado';
     return (
         <section className="ped-tarjeta" aria-label="Resumen del pago">
             <h2 className="ped-tarjeta-titulo">Resumen del pago</h2>
@@ -237,7 +237,7 @@ function DetallePedido() {
     const esRevision = estado === 'preparacion';
     const tituloPagina = esRevision ? 'Detalle del pedido' : 'Detalle del pedido asignado';
     const textoCargo = esEfectivo
-        ? (pedido.pagoEstado === 'recibido' ? 'Pago en efectivo recibido' : 'Pago en efectivo · Cobrar al entregar')
+        ? (pedido.pagoEstado === 'aprobado' ? 'Pago en efectivo recibido' : 'Pago en efectivo · Cobrar al entregar')
         : 'Pagado por adelantado · No debes realizar ningún cobro';
 
     return (

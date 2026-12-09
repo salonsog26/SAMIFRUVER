@@ -50,7 +50,10 @@ export const MSJ_LISTO_RECOGER = 'Pedido listo para recoger';
 export const MSJ_LISTO_RECOGER_DETALLE = 'El despachador confirmó el despacho. Ya puedes iniciar la entrega.';
 
 export const ETIQUETA_PAGO = { tarjeta: 'Tarjeta débito/crédito', mercadopago: 'Mercado Pago', efectivo: 'Efectivo' };
-export const ETIQUETA_PAGO_ESTADO = { aprobado: 'Aprobado', pendiente: 'Pendiente', recibido: 'Recibido' };
+export const ETIQUETA_PAGO_ESTADO = {
+    aprobado: 'Aprobado', pendiente: 'Pendiente', devolucion_en_proceso: 'Devolución en proceso',
+    devuelto: 'Devuelto', anulado: 'Sin cobro', recibido: 'Recibido'
+};
 
 // "10:45 a. m." — hora de Colombia en formato 12 h, como en los mockups.
 const FORMATO_HORA = new Intl.DateTimeFormat('es-CO', {

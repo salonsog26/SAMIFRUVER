@@ -247,7 +247,6 @@ function PedidosDespacho({ vista = 'pendientes' }) {
                         <select value={pago} onChange={(e) => { setPago(e.target.value); setPagina(1); }} aria-label="Filtrar por método de pago">
                             <option value="">Todos los pagos</option>
                             <option value="tarjeta">Tarjeta</option>
-                            <option value="mercadopago">Mercado Pago</option>
                             <option value="efectivo">Efectivo</option>
                         </select>
                         <ChevronDown size={14} aria-hidden="true" />
