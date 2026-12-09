@@ -21,27 +21,6 @@ function ProductForm({ modoEdicion = false, datosIniciales = {}, errores = {}, o
         };
     };
 
-    const calcularValidez = () => {
-        const datos = obtenerDatosFormulario();
-        const precioTexto = String(datos.precio ?? '').trim();
-        const stockTexto = String(datos.stock ?? '').trim();
-        return (
-            Boolean(datos.nombre && datos.nombre.trim()) &&
-            Boolean(datos.categoria) &&
-            Boolean(datos.unidad) &&
-            Boolean(datos.imagen) &&
-            /^\d+(\.\d+)?$/.test(precioTexto) && !/^0+\d/.test(precioTexto) && Number(precioTexto) > 0 &&
-            /^\d+$/.test(stockTexto) && Number(stockTexto) > 0
-        );
-    };
-    const [formValido, setFormValido] = useState(() => {
-        if (!modoEdicion) return false;
-        return Boolean(datosIniciales.nombre && datosIniciales.categoria && datosIniciales.unidad && datosIniciales.imagen);
-    });
-    const actualizarValidez = () => {
-        setFormValido(calcularValidez());
-    };
-
     const manejarCambioImagen = (e) => {
         const archivo = e.target.files[0];
         if (!archivo) return;
@@ -78,7 +57,6 @@ function ProductForm({ modoEdicion = false, datosIniciales = {}, errores = {}, o
             lector.onload = () => {
                 imagenRef.current = lector.result;
                 setImagenBase64(lector.result);
-                setFormValido(calcularValidez());
             };
             lector.readAsDataURL(archivo);
         };
@@ -92,10 +70,7 @@ function ProductForm({ modoEdicion = false, datosIniciales = {}, errores = {}, o
     const manejarSubmit = (e) => {
         e.preventDefault();
         const datos = obtenerDatosFormulario();
-        if (!datos.imagen) {
-            setErrorImagen('Debes subir una foto del producto');
-            return;
-        }
+        // Siempre se envía: el padre valida y marca en rojo los campos faltantes ("Este campo es obligatorio").
         if (onSubmit) onSubmit(datos);
     };
 
@@ -104,7 +79,7 @@ function ProductForm({ modoEdicion = false, datosIniciales = {}, errores = {}, o
     };
 
     return (
-        <form ref={formRef} className="form-card" onSubmit={manejarSubmit} onChange={actualizarValidez} onInput={actualizarValidez}>
+        <form ref={formRef} className="form-card" onSubmit={manejarSubmit} noValidate>
 
             <div className="form-group">
                 <label className="form-label" htmlFor="campo-nombre">Nombre del Producto</label>
@@ -118,6 +93,7 @@ function ProductForm({ modoEdicion = false, datosIniciales = {}, errores = {}, o
                         placeholder="Ej. Pimentón, Tomate..."
                     />
                 </div>
+                {!errores.nombre && <span className="form-hint">2 a 60 caracteres: letras, números y espacios. Ej.: Tomate chonto</span>}
                 {errores.nombre && <span className="form-error-text">{errores.nombre}</span>}
             </div>
 
@@ -150,6 +126,7 @@ function ProductForm({ modoEdicion = false, datosIniciales = {}, errores = {}, o
                         step="any"
                     />
                 </div>
+                {!errores.precio && <span className="form-hint">Solo números, sin puntos, comas ni ceros a la izquierda. Ej.: 2800 (máximo $10.000.000)</span>}
                 {errores.precio && <span className="form-error-text">{errores.precio}</span>}
             </div>
 
@@ -180,12 +157,13 @@ function ProductForm({ modoEdicion = false, datosIniciales = {}, errores = {}, o
                         step="1"
                     />
                 </div>
+                {!errores.stock && <span className="form-hint">Número entero mayor que 0, sin decimales. Ej.: 25 (máximo 1.000.000)</span>}
                 {errores.stock && <span className="form-error-text">{errores.stock}</span>}
             </div>
 
             <div className="form-group">
                 <label className="form-label" htmlFor="campo-imagen">Foto del producto</label>
-                <div className={`form-input-wrapper ${errorImagen ? 'has-error' : ''}`}>
+                <div className={`form-input-wrapper ${errorImagen || errores.imagen ? 'has-error' : ''}`}>
                     <input
                         type="file"
                         id="campo-imagen"
@@ -198,11 +176,12 @@ function ProductForm({ modoEdicion = false, datosIniciales = {}, errores = {}, o
                 {previewImagen && (
                     <img src={previewImagen} alt="Vista previa del producto" className="form-preview-imagen" />
                 )}
-                {errorImagen && <span className="form-error-text">{errorImagen}</span>}
+                {!errorImagen && !errores.imagen && <span className="form-hint">Formato JPG, PNG o WEBP, de 300 × 300 píxeles o más y hasta 2 MB</span>}
+                {(errorImagen || errores.imagen) && <span className="form-error-text">{errorImagen || errores.imagen}</span>}
             </div>
 
             <div className="button-group">
-                <button type="submit" className={`btn-primary${formValido ? '' : ' btn-primary-gris'}`} disabled={!formValido}>
+                <button type="submit" className="btn-primary">
                     {modoEdicion ? 'Guardar Cambios' : 'Guardar Producto'}
                 </button>
                 <button type="button" className="btn-secondary" onClick={manejarCancelar}>

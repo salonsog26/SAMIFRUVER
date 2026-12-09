@@ -72,15 +72,30 @@ describe('Registrar producto (E1-HU1)', () => {
         expect(await screen.findByText(/El producto ya existe/)).toBeInTheDocument();
         expect(llamadasA(f, 'POST /api/productos')).toHaveLength(0);
     });
-    it('E1-HU1 ESC3: formulario vacío → botón gris y deshabilitado', async () => {
-        await montar();
-        expect(boton()).toBeDisabled();
-        expect(boton()).toHaveClass('btn-primary-gris');
+    it('E1-HU1 ESC3: formulario vacío → botón activo, campos en rojo con "Este campo es obligatorio" y no llama al servidor', async () => {
+        const f = await montar();
+        expect(boton()).toBeEnabled();
+        await userEvent.click(boton());
+        expect(await screen.findByText('Este campo es obligatorio')).toBeInTheDocument();
+        expect(screen.getByText('El precio es obligatorio')).toBeInTheDocument();
+        expect(screen.getByText('Selecciona una categoría')).toBeInTheDocument();
+        expect(screen.getByText('El stock es obligatorio')).toBeInTheDocument();
+        expect(screen.getByText('Debes subir una foto del producto')).toBeInTheDocument();
+        expect(llamadasA(f, 'POST /api/productos')).toHaveLength(0);
     });
-    it('stock en cero → botón deshabilitado', async () => {
-        await montar();
+    it('stock en cero → mensaje de error y no llama al servidor', async () => {
+        const f = await montar();
         await llenar({ stock: '0' });
-        expect(boton()).toBeDisabled();
+        await userEvent.click(boton());
+        expect(await screen.findByText('El stock debe ser mayor que cero')).toBeInTheDocument();
+        expect(llamadasA(f, 'POST /api/productos')).toHaveLength(0);
+    });
+    it('stock desbordado → mensaje de tope y no llama al servidor', async () => {
+        const f = await montar();
+        await llenar({ stock: '99999999999999999999' });
+        await userEvent.click(boton());
+        expect(await screen.findByText('El stock no puede superar 1.000.000')).toBeInTheDocument();
+        expect(llamadasA(f, 'POST /api/productos')).toHaveLength(0);
     });
 });
 

@@ -97,10 +97,10 @@ function Registro() {
                     {errorGeneral && <InlineAlert mensaje={errorGeneral} />}
 
                     <form noValidate onSubmit={manejarSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 18, width: '100%' }}>
-                        <AuthInput label="Nombre" type="text" placeholder="Escribe tu nombre" value={nombre} onChange={cambiar(setNombre, 'nombre')} error={errores.nombre} autoComplete="name" />
-                        <AuthInput label="Correo" type="email" placeholder="nombre@correo.com" value={correo} onChange={cambiar(setCorreo, 'correo')} error={errores.correo} autoComplete="email" />
-                        <AuthInput label="Teléfono" type="tel" placeholder="300 000 0000" value={telefono} onChange={cambiar(setTelefono, 'telefono')} error={errores.telefono} autoComplete="tel" />
-                        <AuthInput label="Contraseña" type="password" placeholder="Mínimo 8 caracteres" value={password} onChange={cambiar(setPassword, 'password')} error={errores.password} autoComplete="new-password" />
+                        <AuthInput label="Nombre" type="text" placeholder="Escribe tu nombre" value={nombre} onChange={cambiar(setNombre, 'nombre')} error={errores.nombre} autoComplete="name" hint="Solo letras y espacios. Ej.: Ana Pérez" />
+                        <AuthInput label="Correo" type="email" placeholder="nombre@correo.com" value={correo} onChange={cambiar(setCorreo, 'correo')} error={errores.correo} autoComplete="email" hint="Incluye el dominio. Ej.: nombre@correo.com" />
+                        <AuthInput label="Teléfono" type="tel" placeholder="300 000 0000" value={telefono} onChange={cambiar(setTelefono, 'telefono')} error={errores.telefono} autoComplete="tel" hint="Solo números, de 7 a 15 dígitos. Ej.: 310 555 0182" />
+                        <AuthInput label="Contraseña" type="password" placeholder="Mínimo 8 caracteres" value={password} onChange={cambiar(setPassword, 'password')} error={errores.password} autoComplete="new-password" hint="Mínimo 8 caracteres. Se distinguen mayúsculas y espacios." />
 
                         <button type="submit" className="btn-primary" disabled={enviando} style={{ width: '100%', height: 48 }}>
                             {enviando ? 'Creando cuenta...' : 'Crear Cuenta'}

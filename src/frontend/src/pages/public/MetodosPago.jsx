@@ -187,6 +187,7 @@ function MetodosPago() {
                             <label htmlFor="pag-titular">Titular de la tarjeta</label>
                             <input id="pag-titular" type="text" autoComplete="cc-name" placeholder="Nombre y apellidos" value={form.titular}
                                 onChange={(e) => cambiar('titular', e.target.value)} aria-invalid={Boolean(errores.titular)} aria-describedby={errores.titular ? 'pag-err-titular' : undefined} />
+                            {!errores.titular && <span className="form-hint">Tal como aparece en la tarjeta</span>}
                             {errores.titular && <span id="pag-err-titular" className="form-error-text">{errores.titular}</span>}
 
                             <label htmlFor="pag-numero">Número de tarjeta</label>
@@ -195,6 +196,7 @@ function MetodosPago() {
                                     onChange={(e) => cambiar('numero', formatearNumero(e.target.value))} aria-invalid={Boolean(errores.numero)} aria-describedby={errores.numero ? 'pag-err-numero' : undefined} />
                                 <CreditCard size={18} aria-hidden="true" />
                             </div>
+                            {!errores.numero && <span className="form-hint">Los 16 dígitos del frente, sin guiones. Ej.: 4242 4242 4242 4242</span>}
                             {errores.numero && <span id="pag-err-numero" className="form-error-text">{errores.numero}</span>}
 
                             <div className="pag-fila">
@@ -202,12 +204,14 @@ function MetodosPago() {
                                     <label htmlFor="pag-vence">Fecha de vencimiento</label>
                                     <input id="pag-vence" type="text" inputMode="numeric" autoComplete="cc-exp" placeholder="MM/AA" value={form.vencimiento}
                                         onChange={(e) => cambiar('vencimiento', formatearVencimiento(e.target.value))} aria-invalid={Boolean(errores.vencimiento)} aria-describedby={errores.vencimiento ? 'pag-err-vence' : undefined} />
+                                    {!errores.vencimiento && <span className="form-hint">Mes y año. Ej.: 08/29</span>}
                                     {errores.vencimiento && <span id="pag-err-vence" className="form-error-text">{errores.vencimiento}</span>}
                                 </div>
                                 <div>
                                     <label htmlFor="pag-cvv">Código de seguridad</label>
                                     <input id="pag-cvv" type="password" inputMode="numeric" autoComplete="cc-csc" placeholder="CVV" value={form.cvv}
                                         onChange={(e) => cambiar('cvv', formatearCvv(e.target.value))} aria-invalid={Boolean(errores.cvv)} aria-describedby={errores.cvv ? 'pag-err-cvv' : undefined} />
+                                    {!errores.cvv && <span className="form-hint">3 o 4 dígitos, al reverso de la tarjeta</span>}
                                     {errores.cvv && <span id="pag-err-cvv" className="form-error-text">{errores.cvv}</span>}
                                 </div>
                             </div>

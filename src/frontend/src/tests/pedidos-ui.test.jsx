@@ -64,6 +64,29 @@ describe('E3-HU2 Carrito y creación de pedido', () => {
         expect(leerCarrito()[0].cantidad).toBe(3);
     });
 
+    it('E3-HU2: nueva dirección con nombre propio → la tarjeta de dirección usa esa etiqueta', async () => {
+        agregarAlCarrito(TOMATE);
+        montarCarrito();
+        await screen.findByText(/Calle 10 # 5-20/);
+        await userEvent.click(screen.getByRole('button', { name: /agregar otra dirección/i }));
+        await userEvent.type(screen.getByPlaceholderText('Casa, Oficina…'), 'Oficina');
+        await userEvent.type(screen.getByPlaceholderText('Calle 95 # 15-42, apto. 302'), 'Carrera 7 # 12-30');
+        await userEvent.type(screen.getByPlaceholderText('Bogotá'), 'Popayán');
+        await userEvent.click(screen.getByRole('button', { name: /usar esta dirección/i }));
+        expect(await screen.findByText(/Oficina · /)).toBeInTheDocument();
+    });
+
+    it('E3-HU2: nueva dirección sin nombre → etiqueta "Otra dirección"', async () => {
+        agregarAlCarrito(TOMATE);
+        montarCarrito();
+        await screen.findByText(/Calle 10 # 5-20/);
+        await userEvent.click(screen.getByRole('button', { name: /agregar otra dirección/i }));
+        await userEvent.type(screen.getByPlaceholderText('Calle 95 # 15-42, apto. 302'), 'Carrera 7 # 12-30');
+        await userEvent.type(screen.getByPlaceholderText('Bogotá'), 'Popayán');
+        await userEvent.click(screen.getByRole('button', { name: /usar esta dirección/i }));
+        expect(await screen.findByText(/Otra dirección · /)).toBeInTheDocument();
+    });
+
     it('sin método de pago: muestra el error y no llama al servidor', async () => {
         agregarAlCarrito(TOMATE);
         const f = montarCarrito();
@@ -231,5 +254,11 @@ describe('Catálogo y navbar con carrito', () => {
         renderEnRutas([{ path: '/', element: <Navbar /> }], '/');
         expect(screen.getByRole('link', { name: 'Mis pedidos' })).toHaveAttribute('href', '/pedidos');
         expect(screen.getByText('1')).toBeInTheDocument();
+    });
+
+    it('la navbar muestra el ícono de carrito (un svg dentro del enlace al carrito)', () => {
+        renderEnRutas([{ path: '/', element: <Navbar /> }], '/');
+        const enlace = screen.getByRole('link', { name: /^Carrito,/ });
+        expect(enlace.querySelector('svg')).not.toBeNull();
     });
 });

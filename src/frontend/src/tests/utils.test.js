@@ -31,6 +31,10 @@ describe('E2 validaciones de cliente (front)', () => {
 describe('validarProducto (registro y edición de producto)', () => {
     const ok = { nombre: 'Jengibre', precio: '2800', categoria: 'Especias', stock: '45', unidad: 'unidad' };
     it('datos válidos → sin errores', () => expect(validarProducto(ok)).toEqual({}));
+    it('precio o stock por encima del tope → error', () => {
+        expect(validarProducto({ ...ok, precio: '99999999999999999999' }).precio).toBe('El precio no puede superar $10.000.000');
+        expect(validarProducto({ ...ok, stock: '99999999999999999999' }).stock).toBe('El stock no puede superar 1.000.000');
+    });
     it('precio vacío → "El precio es obligatorio"', () => {
         expect(validarProducto({ ...ok, precio: '' }).precio).toBe('El precio es obligatorio');
     });

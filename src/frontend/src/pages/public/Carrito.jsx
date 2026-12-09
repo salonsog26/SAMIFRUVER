@@ -47,7 +47,7 @@ function Carrito() {
     const [perfilListo, setPerfilListo] = useState(false);       // ya terminó de consultarse el perfil (con o sin dirección)
     const [direccion, setDireccion] = useState(null);           // dirección elegida para ESTE pedido
     const [editando, setEditando] = useState(false);
-    const [borrador, setBorrador] = useState({ linea: '', ciudad: '', telefono: '' });
+    const [borrador, setBorrador] = useState({ alias: '', linea: '', ciudad: '', telefono: '' });
     const [erroresDir, setErroresDir] = useState({});
     const [metodo, setMetodo] = useState('');
     const [tarjetas, setTarjetas] = useState(null);             // tarjetas guardadas (E4-HU3); null = cargando
@@ -114,7 +114,7 @@ function Carrito() {
     };
 
     const abrirFormulario = () => {
-        setBorrador({ linea: '', ciudad: '', telefono: sesion?.telefono || '' });
+        setBorrador({ alias: '', linea: '', ciudad: '', telefono: sesion?.telefono || '' });
         setErroresDir({});
         setEditando(true);
     };
@@ -124,7 +124,7 @@ function Carrito() {
         setErroresDir(errores);
         if (Object.keys(errores).length) return;
         setDireccion({
-            alias: 'Otra dirección', nombre: sesion?.nombre || '',
+            alias: (borrador.alias || '').trim().replace(/\s+/g, ' ') || 'Otra dirección', nombre: sesion?.nombre || '',
             linea: borrador.linea.trim().replace(/\s+/g, ' '), ciudad: borrador.ciudad.trim().replace(/\s+/g, ' '),
             telefono: borrador.telefono.trim(), origen: 'nueva'
         });
@@ -259,8 +259,13 @@ function Carrito() {
                                                 {!direccion && !editando && (
                                                     <p className="ped-ayuda">No tienes una dirección guardada. Agrega la dirección donde quieres recibir tu pedido.</p>
                                                 )}
+                                                <label>Nombre de la dirección (opcional)
+                                                    <input type="text" maxLength={40} value={borrador.alias || ''} placeholder="Casa, Oficina…" onChange={(e) => setBorrador({ ...borrador, alias: e.target.value })} />
+                                                    <span className="form-hint">Para reconocerla fácil. Máximo 40 caracteres</span>
+                                                </label>
                                                 <label>Dirección
                                                     <input type="text" value={borrador.linea} placeholder="Calle 95 # 15-42, apto. 302" onChange={(e) => setBorrador({ ...borrador, linea: e.target.value })} aria-invalid={Boolean(erroresDir.linea)} />
+                                                    {!erroresDir.linea && <span className="form-hint">Vía, número y complemento. Ej.: Calle 95 # 15-42, apto. 302</span>}
                                                     {erroresDir.linea && <span className="form-error-text">{erroresDir.linea}</span>}
                                                 </label>
                                                 <label>Ciudad
@@ -269,6 +274,7 @@ function Carrito() {
                                                 </label>
                                                 <label>Teléfono de contacto
                                                     <input type="text" inputMode="tel" value={borrador.telefono} placeholder="310 555 0182" onChange={(e) => setBorrador({ ...borrador, telefono: e.target.value })} aria-invalid={Boolean(erroresDir.telefono)} />
+                                                    {!erroresDir.telefono && <span className="form-hint">Solo números, de 7 a 15 dígitos (opcional)</span>}
                                                     {erroresDir.telefono && <span className="form-error-text">{erroresDir.telefono}</span>}
                                                 </label>
                                                 <div className="ped-form-botones">

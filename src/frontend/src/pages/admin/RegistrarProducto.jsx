@@ -16,6 +16,7 @@ function RegistrarProducto() {
 
     const manejarGuardar = async (datosFormulario) => {
         const nuevosErrores = validarProducto(datosFormulario);
+        if (!datosFormulario.imagen) nuevosErrores.imagen = 'Debes subir una foto del producto';
         setErrores(nuevosErrores);
         if (Object.keys(nuevosErrores).length > 0) {
             setAlerta({ tipo: 'error', mensaje: 'Completa todos los campos antes de guardar.' });
