@@ -21,7 +21,7 @@ export const formatearVencimiento = (v) => {
     const d = soloDigitos(v).slice(0, 4);
     return d.length > 2 ? `${d.slice(0, 2)}/${d.slice(2)}` : d;
 };
-export const formatearCvv = (v) => soloDigitos(v).slice(0, 4);
+export const formatearCvv = (v) => soloDigitos(v).slice(0, 3);
 
 const luhn = (numero) => {
     let suma = 0;
@@ -64,7 +64,7 @@ export const validarTarjeta = ({ titular, numero, vencimiento, cvv }, ahora = ne
 
     const c = String(cvv || '').trim();
     if (!c) errores.cvv = MSJ_OBLIGATORIO;
-    else if (!/^\d{3,4}$/.test(c)) errores.cvv = 'Código de seguridad inválido';
+    else if (!/^\d{3}$/.test(c)) errores.cvv = 'Código de seguridad inválido';
     return errores;
 };
 

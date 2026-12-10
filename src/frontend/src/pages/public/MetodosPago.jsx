@@ -211,7 +211,7 @@ function MetodosPago() {
                                     <label htmlFor="pag-cvv">Código de seguridad</label>
                                     <input id="pag-cvv" type="password" inputMode="numeric" autoComplete="cc-csc" placeholder="CVV" value={form.cvv}
                                         onChange={(e) => cambiar('cvv', formatearCvv(e.target.value))} aria-invalid={Boolean(errores.cvv)} aria-describedby={errores.cvv ? 'pag-err-cvv' : undefined} />
-                                    {!errores.cvv && <span className="form-hint">3 o 4 dígitos, al reverso de la tarjeta</span>}
+                                    {!errores.cvv && <span className="form-hint">3 dígitos, al reverso de la tarjeta</span>}
                                     {errores.cvv && <span id="pag-err-cvv" className="form-error-text">{errores.cvv}</span>}
                                 </div>
                             </div>

@@ -264,6 +264,15 @@ describe('E5-HU3 Información del pedido y pago', () => {
         await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
         await waitFor(() => expect(screen.queryByText('Contactar al cliente')).not.toBeInTheDocument());
     });
+
+    it('muestra el teléfono de entrega escrito en el pedido, no el del perfil del cliente', async () => {
+        montarDetalle(domPedido('en_camino', { clienteTelefono: '300 111 2233' }));
+        await screen.findByText('Detalle del pedido asignado');
+        expect(screen.getAllByText('310 555 0182').length).toBeGreaterThan(0);
+        expect(screen.queryByText('300 111 2233')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Llamar' }));
+        expect(screen.getByRole('link', { name: /Llamar/ })).toHaveAttribute('href', 'tel:+573105550182');
+    });
 });
 
 describe('Historial y perfil del domiciliario', () => {

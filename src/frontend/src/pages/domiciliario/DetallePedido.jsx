@@ -122,7 +122,7 @@ function ModalConfirmarEntrega({ pedido, enviando, onCerrar, onConfirmar }) {
 function ModalLlamar({ pedido, onCerrar }) {
     const dialogoRef = useFocoModal();
     const nombre = pedido.clienteNombre || pedido.direccion?.nombre || 'Cliente';
-    const telefono = pedido.clienteTelefono || pedido.direccion?.telefono || '';
+    const telefono = pedido.direccion?.telefono || pedido.clienteTelefono || '';
     const tel = enlaceTel(telefono);
     return (
         <div className="modal-overlay" onClick={onCerrar}>
@@ -224,7 +224,7 @@ function DetallePedido() {
     const { estado } = pedido;
     const d = pedido.direccion || {};
     const nombreCliente = pedido.clienteNombre || d.nombre || 'Cliente';
-    const telefonoCliente = pedido.clienteTelefono || d.telefono || '';
+    const telefonoCliente = d.telefono || pedido.clienteTelefono || '';
     const zona = [d.alias && d.alias !== 'Casa' ? d.alias : null, d.ciudad].filter(Boolean).join(' · ');
     const esEfectivo = pedido.metodoPago === 'efectivo';
     // Épica 6: solo se puede salir con el pedido cuando el despachador confirmó el despacho.
