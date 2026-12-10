@@ -55,6 +55,7 @@ describe('E4-HU3 Gestionar métodos de pago', () => {
         expect((await guardar({ ...TARJETA_OK, vencimiento: '13/30' })).body.errores.vencimiento).toBe('Fecha inválida (MM/AA)');
         expect((await guardar({ ...TARJETA_OK, vencimiento: 'abc' })).body.errores.vencimiento).toBe('Fecha inválida (MM/AA)');
         expect((await guardar({ ...TARJETA_OK, cvv: '12' })).body.errores.cvv).toBe('Código de seguridad inválido');
+        expect((await guardar({ ...TARJETA_OK, cvv: '1234' })).body.errores.cvv).toBe('Código de seguridad inválido');
         expect((await guardar({ ...TARJETA_OK, titular: '1234' })).body.errores.titular).toBe('Ingresa un nombre válido');
         expect(env.leerTabla('metodos_pago')).toHaveLength(0);
     });

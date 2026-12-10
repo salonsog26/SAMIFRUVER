@@ -12,7 +12,7 @@ describe('E4 utilidades de pagos', () => {
         expect(formatearNumero('42424242424242429999')).toBe('4242 4242 4242 4242');   // máx. 16 dígitos
         expect(formatearVencimiento('0840')).toBe('08/40');
         expect(formatearVencimiento('08')).toBe('08');
-        expect(formatearCvv('12a345')).toBe('1234');
+        expect(formatearCvv('12a345')).toBe('123');
     });
     it('detecta la marca', () => {
         expect(marcaDe('4242')).toBe('visa');
@@ -42,9 +42,10 @@ describe('E4 utilidades de pagos', () => {
         expect(validarTarjeta({ ...OK, vencimiento: '10/26' }, AHORA).vencimiento).toBe('La tarjeta está vencida');
         expect(validarTarjeta({ ...OK, vencimiento: '11/26' }, AHORA).vencimiento).toBeUndefined();
     });
-    it('CVV de 3 o 4 dígitos y titular con nombre válido', () => {
+    it('CVV de exactamente 3 dígitos y titular con nombre válido', () => {
         expect(validarTarjeta({ ...OK, cvv: '12' }, AHORA).cvv).toBe('Código de seguridad inválido');
-        expect(validarTarjeta({ ...OK, cvv: '1234' }, AHORA).cvv).toBeUndefined();
+        expect(validarTarjeta({ ...OK, cvv: '123' }, AHORA).cvv).toBeUndefined();
+        expect(validarTarjeta({ ...OK, cvv: '1234' }, AHORA).cvv).toBe('Código de seguridad inválido');
         expect(validarTarjeta({ ...OK, titular: '1234' }, AHORA).titular).toBe('Ingresa un nombre válido');
     });
     it('etiquetas y colores de estado de pago', () => {
