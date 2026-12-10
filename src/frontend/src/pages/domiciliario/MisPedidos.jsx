@@ -20,6 +20,18 @@ const DURACION_TOAST_MS = 6000;
 
 const ESTADOS_PENDIENTES = ['preparacion', 'en_camino'];
 
+// Avisos de cancelación que el domiciliario ya cerró (ids de pedido). Se guardan para que no reaparezcan al recargar.
+const CLAVE_AVISOS_CERRADOS = 'samifruver_dom_avisos_cancelacion_cerrados';
+const leerCerrados = () => {
+    try {
+        const v = JSON.parse(localStorage.getItem(CLAVE_AVISOS_CERRADOS) || '[]');
+        return Array.isArray(v) ? v : [];
+    } catch { return []; }
+};
+const guardarCerrados = (ids) => {
+    try { localStorage.setItem(CLAVE_AVISOS_CERRADOS, JSON.stringify(ids)); } catch { /* sin almacenamiento: solo en memoria */ }
+};
+
 function Coincidencia({ pedido, termino }) {
     if (!termino) return true;
     const q = termino.toLowerCase();
@@ -37,6 +49,7 @@ function MisPedidos() {
     const [error, setError] = useState('');
     const [nuevos, setNuevos] = useState(() => new Set());
     const [toasts, setToasts] = useState([]);
+    const [cerrados, setCerrados] = useState(leerCerrados);   // avisos de cancelación ya descartados
     const conocidos = useRef(null);                // Map(id → estado) de la última carga
     const despachados = useRef(new Map());         // Map(id → despachadoEn) — Épica 6: aviso "listo para recoger"
     const { agregarAviso } = useDomiciliarioAvisos();
@@ -87,6 +100,12 @@ function MisPedidos() {
         return () => clearInterval(t);
     }, [cargar]);
 
+    const cerrarAvisoCancelado = (id) => setCerrados((prev) => {
+        const sig = prev.includes(id) ? prev : [...prev, id];
+        guardarCerrados(sig);
+        return sig;
+    });
+
     const marcarVisto = (id) => setNuevos((s) => { const n = new Set(s); n.delete(id); return n; });
 
     const lista = pedidos || [];
@@ -128,8 +147,8 @@ function MisPedidos() {
             </div>
 
             {error && <Franja tipo="error">{error}</Franja>}
-            {cancelados.map((p) => (
-                <Franja key={`cancelado-${p.id}`} tipo="warning">{MSJ_PEDIDO_CANCELADO(`#${p.numero}`)}</Franja>
+            {cancelados.filter((p) => !cerrados.includes(p.id)).map((p) => (
+                <Franja key={`cancelado-${p.id}`} tipo="warning" onCerrar={() => cerrarAvisoCancelado(p.id)}>{MSJ_PEDIDO_CANCELADO(`#${p.numero}`)}</Franja>
             ))}
 
             {pedidos === null && !error && <p className="dom-cargando">Cargando tus pedidos asignados…</p>}
