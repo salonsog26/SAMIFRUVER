@@ -293,7 +293,7 @@ function Carrito() {
 
                                     <section className={`ped-tarjeta${errorPago ? ' con-error' : ''}`} aria-label="Método de pago">
                                         <h2 className="ped-tarjeta-titulo">Método de pago</h2>
-                                        <div className="ped-opciones" role="radiogroup" aria-label="Método de pago" aria-invalid={errorPago}>
+                                        <div className="ped-opciones ped-opciones-pago" role="radiogroup" aria-label="Método de pago" aria-invalid={errorPago}>
                                             {METODOS.map((m) => (
                                                 <React.Fragment key={m.clave}>
                                                     <button
