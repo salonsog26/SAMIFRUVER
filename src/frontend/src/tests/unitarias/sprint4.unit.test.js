@@ -23,7 +23,7 @@ describe('E4-HU3 Formateo de campos de tarjeta', () => {
         expect(formatearVencimiento('0828')).toBe('08/28');
         expect(formatearVencimiento('8')).toBe('8');
         expect(formatearVencimiento('08281')).toBe('08/28');
-        expect(formatearCvv('12345')).toBe('1234');
+        expect(formatearCvv('12345')).toBe('123'); // regla actual: CVV de 3 dígitos
         expect(formatearCvv('abc')).toBe('');
     });
 
@@ -68,6 +68,7 @@ describe('E4-HU3 validarTarjeta (frontend, paridad con backend)', () => {
         expect(validarTarjeta({ ...OK, vencimiento: '10/20' }, AHORA).vencimiento).toBe('La tarjeta está vencida');
         expect(validarTarjeta({ ...OK, cvv: '12' }, AHORA).cvv).toBe('Código de seguridad inválido');
         expect(validarTarjeta({ ...OK, cvv: '12345' }, AHORA).cvv).toBe('Código de seguridad inválido');
-        expect(validarTarjeta({ ...OK, cvv: '1234' }, AHORA).cvv).toBeUndefined(); // Amex admite 4
+        expect(validarTarjeta({ ...OK, cvv: '1234' }, AHORA).cvv).toBe('Código de seguridad inválido'); // regla actual: exactamente 3 dígitos
+        expect(validarTarjeta({ ...OK, cvv: '123' }, AHORA).cvv).toBeUndefined();
     });
 });
