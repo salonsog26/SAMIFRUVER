@@ -80,15 +80,6 @@ describe('E4-HU3 validarTarjeta (caja blanca: cada condición del objeto errores
         expect(JSON.stringify(datos)).not.toContain('123');
     });
 
-    it('E4_HU3_PU006 · campos vacíos → "Este campo es obligatorio" en los 4', () => {
-        expect(tarjetas.validarTarjeta({}, AHORA).errores).toEqual({
-            titular: 'Este campo es obligatorio',
-            numero: 'Este campo es obligatorio',
-            vencimiento: 'Este campo es obligatorio',
-            cvv: 'Este campo es obligatorio'
-        });
-    });
-
     it('E4_HU3_PU007 · titular inválido: corto, con números o símbolos → "Ingresa un nombre válido"', () => {
         for (const titular of ['An', 'Ana123', 'Ana@Pérez', 'A'.repeat(81)]) {
             expect(tarjetas.validarTarjeta({ ...TARJETA_OK, titular }, AHORA).errores.titular).toBe('Ingresa un nombre válido');

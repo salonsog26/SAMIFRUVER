@@ -37,6 +37,12 @@ describe('E1-HU1 Registrar producto', () => {
             .toBe('Ingresa un nombre válido (2 a 60 caracteres, solo letras y números)');
         expect(validarProducto({ ...FORMULARIO_VALIDO, nombre: 'Ají' }).nombre).toBeUndefined();
     });
+
+    it('E1_HU1_PU011 · validarProducto: valor límite de precio (10000000 / 10000001) y stock (1000000 / 1000001)', () => {
+        expect(validarProducto({ ...FORMULARIO_VALIDO, precio: '10000000', stock: '1000000' })).toEqual({});
+        const errores = validarProducto({ ...FORMULARIO_VALIDO, precio: '10000001', stock: '1000001' });
+        expect(errores).toEqual({ precio: 'El precio no puede superar $10.000.000', stock: 'El stock no puede superar 1.000.000' });
+    });
 });
 
 // ===================================================================== E1-HU2 Actualizar producto

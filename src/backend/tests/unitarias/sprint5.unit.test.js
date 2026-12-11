@@ -51,7 +51,7 @@ describe('E5 autenticación del domiciliario (requiereDomiciliario)', () => {
         return next;
     };
 
-    it('E5_HU_PU001 · sin cabecera X-Domiciliario-Id → 401 sin consultar la base', async () => {
+    it('E5_HU1_PU004 · sin cabecera X-Domiciliario-Id → 401 sin consultar la base', async () => {
         entorno = cargarConBaseSimulada('../../controllers/domicilios.controller');
         const res = respuestaSimulada();
         const next = await llamar({ headers: {}, get: () => undefined }, res);
@@ -61,7 +61,7 @@ describe('E5 autenticación del domiciliario (requiereDomiciliario)', () => {
         expect(next).not.toHaveBeenCalled();
     });
 
-    it('E5_HU_PU002 · cabecera con id no numérico → 401', async () => {
+    it('E5_HU1_PU005 · cabecera con id no numérico → 401', async () => {
         entorno = cargarConBaseSimulada('../../controllers/domicilios.controller');
         const res = respuestaSimulada();
         const next = await llamar({ get: () => 'abc' }, res);
@@ -70,7 +70,7 @@ describe('E5 autenticación del domiciliario (requiereDomiciliario)', () => {
         expect(next).not.toHaveBeenCalled();
     });
 
-    it('E5_HU_PU003 · domiciliario inexistente → 401; existente → next() con req.domiciliario', async () => {
+    it('E5_HU1_PU006 · domiciliario inexistente → 401; existente → next() con req.domiciliario', async () => {
         entorno = cargarConBaseSimulada('../../controllers/domicilios.controller');
         entorno.query.mockResolvedValueOnce(filas());                       // no existe
         const res = respuestaSimulada();

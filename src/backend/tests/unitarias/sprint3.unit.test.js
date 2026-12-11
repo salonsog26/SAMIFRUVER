@@ -114,8 +114,7 @@ describe('E3-HU2 Crear pedido: validación de la solicitud', () => {
         ['cantidad 0', { productoId: 1, cantidad: 0 }],
         ['cantidad decimal', { productoId: 1, cantidad: 1.5 }],
         ['cantidad enorme', { productoId: 1, cantidad: 10000 }],
-        ['productoId texto', { productoId: 'abc', cantidad: 1 }],
-        ['sin productoId', { cantidad: 1 }]
+        ['productoId texto', { productoId: 'abc', cantidad: 1 }]
     ])('E3_HU2_PU003 · item inválido (%s) → 400 "Los productos del carrito no son válidos."', async (_n, item) => {
         entorno = cargarConBaseSimulada('../../controllers/pedidos.controller');
         const res = respuestaSimulada();
@@ -141,7 +140,7 @@ describe('E3-HU2 Crear pedido: validación de la solicitud', () => {
         expect(res.json.mock.calls[0][0].mensaje).toBe('Pedido creado correctamente');
     });
 
-    it('E3_HU2_PU005 · método de pago ausente o inválido → 400 "Selección de método de pago es obligatorio"', async () => {
+    it('E3_HU2_PU005 · método de pago fuera del catálogo ("paypal") → 400 "Selección de método de pago es obligatorio"', async () => {
         entorno = cargarConBaseSimulada('../../controllers/pedidos.controller');
         const res = respuestaSimulada();
         await ejecutar(entorno.controlador.crearPedido,
@@ -150,11 +149,11 @@ describe('E3-HU2 Crear pedido: validación de la solicitud', () => {
         expect(res.json.mock.calls[0][0].mensaje).toBe('Selección de método de pago es obligatorio');
     });
 
-    it('E3_HU2_PU006 · dirección incompleta → 400 "Selecciona o agrega una dirección de entrega."', async () => {
+    it('E3_HU2_PU006 · valor límite de la línea de dirección (4 caracteres, mínimo 5) → 400 "Selecciona o agrega una dirección de entrega."', async () => {
         entorno = cargarConBaseSimulada('../../controllers/pedidos.controller');
         const res = respuestaSimulada();
         await ejecutar(entorno.controlador.crearPedido,
-            conCliente({ items: [{ productoId: 1, cantidad: 1 }], metodoPago: 'efectivo', direccion: { linea: 'Cra 1', ciudad: '' } }), res);
+            conCliente({ items: [{ productoId: 1, cantidad: 1 }], metodoPago: 'efectivo', direccion: { linea: 'Cl 5', ciudad: 'Popayán' } }), res);
         expect(res.status).toHaveBeenCalledWith(400);
         expect(res.json.mock.calls[0][0].mensaje).toBe('Selecciona o agrega una dirección de entrega.');
     });
@@ -168,13 +167,15 @@ describe('E3-HU2 Crear pedido: validación de la solicitud', () => {
         expect(res.json.mock.calls[0][0].mensaje).toBe('El teléfono de entrega no es válido.');
     });
 
-    it('E3_HU2_PU008 · pago con tarjeta sin metodoPagoId → 400 "Selecciona una tarjeta guardada..."', async () => {
+    it('E3_HU2_PU008 · pago con una tarjeta que no es del cliente (metodoPagoId 9) → 400 "Selecciona una tarjeta guardada..."', async () => {
         entorno = cargarConBaseSimulada('../../controllers/pedidos.controller');
+        entorno.query.mockResolvedValueOnce(filas());            // la tarjeta 9 no pertenece al cliente
         const res = respuestaSimulada();
         await ejecutar(entorno.controlador.crearPedido,
-            conCliente({ items: [{ productoId: 1, cantidad: 1 }], metodoPago: 'tarjeta', direccion: DIR }), res);
+            conCliente({ items: [{ productoId: 1, cantidad: 1 }], metodoPago: 'tarjeta', metodoPagoId: '9', direccion: DIR }), res);
         expect(res.status).toHaveBeenCalledWith(400);
         expect(res.json.mock.calls[0][0].mensaje).toContain('tarjeta');
+        expect(entorno.query.mock.calls[0][1][0]).toBe(9);
     });
 });
 
@@ -288,13 +289,13 @@ describe('E3-HU4 Cancelar pedido', () => {
 
 // ===================================================================== avanzar estado (provisional)
 describe('Avanzar estado del pedido (avanzarEstado)', () => {
-    it('E3_HU_PU001 · pedido inexistente → ErrorNegocio 404', async () => {
+    it('E3_HU1_PU008 · pedido inexistente → ErrorNegocio 404', async () => {
         entorno = cargarConBaseSimulada('../../controllers/pedidos.controller');
         entorno.query.mockResolvedValueOnce(filas());
         await expect(entorno.controlador.avanzarEstado(99)).rejects.toMatchObject({ status: 404 });
     });
 
-    it('E3_HU_PU002 · "entregado" no puede avanzar → ErrorNegocio 409', async () => {
+    it('E3_HU1_PU009 · "entregado" no puede avanzar → ErrorNegocio 409', async () => {
         entorno = cargarConBaseSimulada('../../controllers/pedidos.controller');
         entorno.query.mockResolvedValueOnce(filas({ estado: 'entregado' }));
         await expect(entorno.controlador.avanzarEstado(7)).rejects.toMatchObject({ status: 409 });

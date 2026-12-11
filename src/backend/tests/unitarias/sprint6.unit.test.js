@@ -43,7 +43,7 @@ describe('E6 autenticación del despachador (requiereDespachador)', () => {
         return next;
     };
 
-    it('E6_HU_PU001 · sin cabecera → 401; id inexistente → 401; válido → next()', async () => {
+    it('E6_HU1_PU004 · sin cabecera → 401; id inexistente → 401; válido → next()', async () => {
         entorno = cargarConBaseSimulada('../../controllers/despacho.controller');
         const res = respuestaSimulada();
         const n1 = await llamar({ get: () => undefined }, res);
@@ -128,15 +128,6 @@ describe('E6-HU2 Asignar domiciliario', () => {
         expect(res.json.mock.calls[0][0].mensaje).toBe(dc.MENSAJES.MSJ_YA_ASIGNADO);
     });
 
-    it('E6_HU2_PU004 · sin domiciliarioId → 400 "Debe seleccionar un domiciliario"', async () => {
-        entorno = cargarConBaseSimulada('../../controllers/despacho.controller');
-        entorno.query.mockResolvedValueOnce(filas({ id: 7, estado: 'preparacion', domiciliario_id: null }));
-        const res = respuestaSimulada();
-        await ejecutar(entorno.controlador.asignarDomiciliario, conDesp({ id: '7' }, {}, {}), res);
-        expect(res.status).toHaveBeenCalledWith(400);
-        expect(res.json.mock.calls[0][0].mensaje).toBe(dc.MENSAJES.MSJ_SIN_SELECCION);
-    });
-
     it('E6_HU2_PU005 · sin domiciliarios disponibles → 409', async () => {
         entorno = cargarConBaseSimulada('../../controllers/despacho.controller');
         entorno.query
@@ -194,7 +185,7 @@ describe('E6-HU2 Asignar domiciliario', () => {
 });
 
 describe('E6 marcar preparado', () => {
-    it('E6_PU001 · pedido inexistente → 404', async () => {
+    it('E6_HU3_PU006 · pedido inexistente → 404', async () => {
         entorno = cargarConBaseSimulada('../../controllers/despacho.controller');
         entorno.query.mockResolvedValueOnce(filas());   // UPDATE vacío
         entorno.query.mockResolvedValueOnce(filas());   // SELECT estado → vacío
@@ -203,7 +194,7 @@ describe('E6 marcar preparado', () => {
         expect(res.status).toHaveBeenCalledWith(404);
     });
 
-    it('E6_PU002 · ya preparado → 409 "El pedido ya está marcado como preparado."', async () => {
+    it('E6_HU3_PU007 · ya preparado → 409 "El pedido ya está marcado como preparado."', async () => {
         entorno = cargarConBaseSimulada('../../controllers/despacho.controller');
         entorno.query
             .mockResolvedValueOnce(filas())

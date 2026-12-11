@@ -4,7 +4,7 @@
 // clasificacion: caja blanca — expresiones regulares, límites de longitud y caminos de error.
 import { describe, it, expect, beforeEach, vi, afterEach } from 'vitest';
 import {
-    OBLIGATORIO, MSJ_CORREO, MSJ_CORREO_LOGIN,
+    MSJ_CORREO, MSJ_CORREO_LOGIN,
     validarNombre, validarCorreo, validarTelefono, validarPassword,
     validarDocumento, validarDireccion, validarCiudad, validarCorreoLogin,
     validarPerfil, validarRegistro, normalizarTexto
@@ -12,24 +12,20 @@ import {
 import { guardarSesion, obtenerSesion, obtenerToken, cerrarSesion } from '../../utils/auth';
 
 describe('E2-HU1 Validadores de formulario (utils/validaciones.js)', () => {
-    it('E2_HU1_PU011 · validarNombre: vacío→obligatorio, >60 o con dígitos→inválido, "Ana María"→ok', () => {
-        expect(validarNombre('')).toBe(OBLIGATORIO);
-        expect(validarNombre('   ')).toBe(OBLIGATORIO);
+    it('E2_HU1_PU011 · validarNombre: >60 caracteres o con dígitos→inválido, "Ana María"→ok', () => {
         expect(validarNombre('Ana123')).toBe('Ingresa un nombre válido');
         expect(validarNombre('A'.repeat(61))).toBe('Ingresa un nombre válido');
         expect(validarNombre('Ana   María')).toBeUndefined();
         expect(validarNombre("O'Brien-Smith")).toBeUndefined();
     });
 
-    it('E2_HU1_PU012 · validarCorreo: vacío, sin dominio y formato válido', () => {
-        expect(validarCorreo('')).toBe(OBLIGATORIO);
+    it('E2_HU1_PU012 · validarCorreo: sin dominio, con espacio y formato válido', () => {
         expect(validarCorreo('ana@correo')).toBe(MSJ_CORREO);
         expect(validarCorreo('ana correo.com')).toBe(MSJ_CORREO);
         expect(validarCorreo('ana@correo.com')).toBeUndefined();
     });
 
     it('E2_HU1_PU013 · validarTelefono: acepta "300 456 7890" (7–15 dígitos); rechaza letras y <7 dígitos', () => {
-        expect(validarTelefono('')).toBe(OBLIGATORIO);
         expect(validarTelefono('300 abc')).toBe('Ingresa un teléfono válido');
         expect(validarTelefono('123456')).toBe('Ingresa un teléfono válido');
         expect(validarTelefono('3001234')).toBeUndefined();
@@ -38,7 +34,6 @@ describe('E2-HU1 Validadores de formulario (utils/validaciones.js)', () => {
     });
 
     it('E2_HU1_PU014 · validarPassword: <8 caracteres → mínimo; 8+ → ok', () => {
-        expect(validarPassword('')).toBe(OBLIGATORIO);
         expect(validarPassword('corta12')).toBe('La contraseña debe tener mínimo 8 caracteres');
         expect(validarPassword('corta123')).toBeUndefined();
         expect(validarPassword('  clave1234  ')).toBeUndefined(); // espacios extremos se recortan para medir
@@ -58,12 +53,11 @@ describe('E2-HU1 Validadores de formulario (utils/validaciones.js)', () => {
     it('E2_HU2_PU008 · validarCorreoLogin solo revisa formato (la clave la valida el servidor)', () => {
         expect(validarCorreoLogin('ana@correo')).toBe(MSJ_CORREO_LOGIN);
         expect(validarCorreoLogin('  ana@correo.com  ')).toBeUndefined();
-        expect(validarCorreoLogin('')).toBe(MSJ_CORREO_LOGIN);
     });
 
     it('E2_HU1_PU015 · validarRegistro/validarPerfil combinan errores solo de campos con problema', () => {
         expect(validarRegistro({ nombre: 'Ana', correo: 'ana@correo.com', telefono: '3001234567', password: 'clave1234' })).toEqual({});
-        const errores = validarRegistro({ nombre: '', correo: 'mal', telefono: '1', password: 'x' });
+        const errores = validarRegistro({ nombre: 'Ana1', correo: 'mal', telefono: '1', password: 'x' });
         expect(Object.keys(errores).sort()).toEqual(['correo', 'nombre', 'password', 'telefono']);
         expect(validarPerfil({ nombre: 'Ana', correo: 'ana@correo.com', telefono: '3001234567', documento: '', direccion: '', ciudad: '' })).toEqual({});
         expect(normalizarTexto('  Ana   María  ')).toBe('Ana María');

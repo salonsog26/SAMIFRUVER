@@ -26,18 +26,9 @@ afterEach(() => {
 
 // ===================================================================== validaciones de cliente
 // Complejidad ciclomática de validarCamposCliente ≈ 14 (cada campo aporta 2 ramas + extras/password).
-// Los casos recorren: campos vacíos, formatos inválidos y variantes conPassword/conExtras.
+// Los casos recorren: formatos inválidos, valores límite y variantes conPassword/conExtras.
+// (Los campos vacíos / obligatorios no se incluyen: son validación de formulario, prueba funcional.)
 describe('E2 validación de datos de cliente (validarCamposCliente)', () => {
-    it('E2_HU1_PU001 · cuerpo vacío → los 4 obligatorios marcados como "Este campo es obligatorio"', () => {
-        const errores = validarCamposCliente({});
-        expect(errores).toEqual({
-            nombre: 'Este campo es obligatorio',
-            correo: 'Este campo es obligatorio',
-            telefono: 'Este campo es obligatorio',
-            password: 'Este campo es obligatorio'
-        });
-    });
-
     it('E2_HU1_PU002 · datos válidos → objeto de errores vacío {}', () => {
         expect(validarCamposCliente(CLIENTE_VALIDO)).toEqual({});
     });
@@ -121,7 +112,7 @@ describe('E1/E2/E5/E6 Login unificado (auth.controller.login)', () => {
         expect(res.json.mock.calls[0][0].token).toBe('mock-token-domiciliario-7');
     });
 
-    it('E6_HU_PU001 · despachador correcto → 200 con rol "despachador"', async () => {
+    it('E6_HU1_PU003 · despachador correcto → 200 con rol "despachador"', async () => {
         entorno = cargarConBaseSimulada('../../controllers/auth.controller');
         entorno.query
             .mockResolvedValueOnce(filas())   // admin
@@ -137,7 +128,7 @@ describe('E1/E2/E5/E6 Login unificado (auth.controller.login)', () => {
         expect(res.json.mock.calls[0][0].token).toBe('mock-token-despachador-3');
     });
 
-    it('E1_HU4_PU005 · contraseña con espacios al inicio → verificar recibe el texto EXACTO y login falla', async () => {
+    it('E1_HU4_PU009 · contraseña con espacios al inicio → verificar recibe el texto EXACTO y login falla', async () => {
         entorno = cargarConBaseSimulada('../../controllers/auth.controller');
         entorno.query.mockResolvedValue(filas());   // nadie coincide
         const espia = vi.spyOn(passwords, 'verificar').mockResolvedValue(false);
@@ -167,17 +158,6 @@ describe('E1/E2/E5/E6 Login unificado (auth.controller.login)', () => {
         expect(res.status).toHaveBeenCalledWith(401);
     });
 
-    it('E2_HU2_PU004 · cuerpo vacío o sin correo/contraseña → 401 sin consultar la base', async () => {
-        entorno = cargarConBaseSimulada('../../controllers/auth.controller');
-        const res = respuestaSimulada();
-
-        await ejecutar(entorno.controlador.login, { body: {} }, res);
-        await ejecutar(entorno.controlador.login, {}, res);
-
-        expect(entorno.query).not.toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledTimes(2);
-        expect(res.status).toHaveBeenCalledWith(401);
-    });
 });
 
 // ===================================================================== login de cliente (clientes.controller)
@@ -256,7 +236,7 @@ describe('E2-HU1 Registro de cliente (clientes.controller.registrarCliente)', ()
         entorno = cargarConBaseSimulada('../../controllers/clientes.controller');
         const res = respuestaSimulada();
 
-        await ejecutar(entorno.controlador.registrarCliente, { body: { nombre: '', correo: 'mal', telefono: '1', password: 'x' } }, res);
+        await ejecutar(entorno.controlador.registrarCliente, { body: { nombre: 'Ana1', correo: 'mal', telefono: '1', password: 'x' } }, res);
 
         expect(res.status).toHaveBeenCalledWith(400);
         expect(res.json.mock.calls[0][0].errores).toHaveProperty('nombre');

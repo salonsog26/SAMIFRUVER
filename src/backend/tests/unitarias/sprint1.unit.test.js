@@ -70,6 +70,13 @@ describe('E1-HU1 Registrar producto', () => {
         const parametrosInsert = entorno.query.mock.calls[1][1];
         expect(parametrosInsert).toEqual(['Mango Tommy', 4500, 'Frutas', 12, 'lb', '/images/producto-defecto.webp']);
     });
+
+    it('E1_HU1_PU010 · validarCamposProducto: valor límite de precio (10.000.000 / 10.000.001) y stock (1.000.000 / 1.000.001)', () => {
+        expect(validarCamposProducto({ ...PRODUCTO_VALIDO, precio: 10000000 })).toBeNull();
+        expect(validarCamposProducto({ ...PRODUCTO_VALIDO, precio: 10000001 })).toBe('El precio no puede superar $10.000.000.');
+        expect(validarCamposProducto({ ...PRODUCTO_VALIDO, stock: 1000000 })).toBeNull();
+        expect(validarCamposProducto({ ...PRODUCTO_VALIDO, stock: 1000001 })).toBe('El stock no puede superar 1.000.000.');
+    });
 });
 
 // ===================================================================== E1-HU2 Actualizar producto

@@ -23,7 +23,7 @@ afterEach(() => { localStorage.clear(); vi.restoreAllMocks(); });
 
 // ===================================================================== pedidos.js (puro)
 describe('E3 formatos y estados (utils/pedidos.js)', () => {
-    it('E3_HU_PU010 · formatoCOP: miles con punto, redondeo y valores no numéricos → $ 0', () => {
+    it('E3_HU3_PU002 · formatoCOP: miles con punto, redondeo y valores no numéricos → $ 0', () => {
         expect(formatoCOP(39500)).toBe('$ 39.500');
         expect(formatoCOP(1000000)).toBe('$ 1.000.000');
         expect(formatoCOP(1234.6)).toBe('$ 1.235');
@@ -31,7 +31,7 @@ describe('E3 formatos y estados (utils/pedidos.js)', () => {
         expect(formatoCOP(null)).toBe('$ 0');
     });
 
-    it('E3_HU_PU011 · fechas/horas en hora de Colombia: ISO → "20 nov. 2026" y "15:45"', () => {
+    it('E3_HU3_PU003 · fechas/horas en hora de Colombia: ISO → "20 nov. 2026" y "15:45"', () => {
         const iso = '2026-11-20T20:45:00.000Z'; // 15:45 en Bogotá
         expect(hora(iso)).toBe('15:45');
         expect(fechaCorta(iso)).toBe('20 nov. 2026');
@@ -43,7 +43,7 @@ describe('E3 formatos y estados (utils/pedidos.js)', () => {
         expect(fechaCorta(null)).toBe('');
     });
 
-    it('E3_HU_PU012 · etiquetaEstado/tonoEstado: estados conocidos y desconocido → crudo/verde', () => {
+    it('E3_HU3_PU004 · etiquetaEstado/tonoEstado: estados conocidos y desconocido → crudo/verde', () => {
         expect(etiquetaEstado('en_camino')).toBe('En camino');
         expect(tonoEstado('cancelado')).toBe('rojo');
         expect(etiquetaEstado('raro')).toBe('raro');
@@ -53,7 +53,7 @@ describe('E3 formatos y estados (utils/pedidos.js)', () => {
         expect(ESTADOS.cancelado.tono).toBe('rojo');
     });
 
-    it('E3_HU_PU013 · precioPorUnidad/pluralUnidad/resumenCantidades', () => {
+    it('E3_HU3_PU005 · precioPorUnidad/pluralUnidad/resumenCantidades', () => {
         expect(precioPorUnidad(5000, 'lb')).toBe('$ 5.000 / lb');
         expect(precioPorUnidad(3000)).toBe('$ 3.000 / lb'); // unidad por defecto
         expect(pluralUnidad(1, 'unidad')).toBe('unidad');
@@ -63,7 +63,7 @@ describe('E3 formatos y estados (utils/pedidos.js)', () => {
         expect(resumenCantidades(1, 1)).toBe('1 producto · 1 unidad de venta');
     });
 
-    it('E3_HU_PU014 · minutosRestantes: ventana futura, ventana pasada → "Llegando ahora", sin datos → ""', () => {
+    it('E3_HU1_PU010 · minutosRestantes: ventana futura, ventana pasada → "Llegando ahora", sin datos → ""', () => {
         const ahora = Date.parse('2026-11-20T15:00:00.000Z');
         const llegada = { desde: '2026-11-20T15:10:00.000Z', hasta: '2026-11-20T15:20:00.000Z' };
         expect(minutosRestantes(llegada, ahora)).toBe('En 10–20 min');
@@ -71,7 +71,7 @@ describe('E3 formatos y estados (utils/pedidos.js)', () => {
         expect(minutosRestantes(null, ahora)).toBe('');
     });
 
-    it('E3_HU_PU015 · etiquetas de pago: pendiente/aprobado/devolución/anulado y tono por defecto', () => {
+    it('E3_HU1_PU011 · etiquetas de pago: pendiente/aprobado/devolución/anulado y tono por defecto', () => {
         expect(etiquetaPago('pendiente')).toBe('Pendiente');
         expect(tonoPago('aprobado')).toBe('verde');
         expect(etiquetaPago('devolucion_en_proceso')).toBe('Devolución en proceso');

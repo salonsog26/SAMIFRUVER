@@ -5,7 +5,7 @@
 import { describe, it, expect } from 'vitest';
 import {
     formatearNumero, formatearVencimiento, formatearCvv, marcaDe, validarTarjeta,
-    MARCAS, MSJ_OBLIGATORIO, MSJ_TARJETA_INVALIDA
+    MARCAS, MSJ_TARJETA_INVALIDA
 } from '../../utils/pagos';
 
 const AHORA = new Date(2026, 10, 9); // 9 nov 2026
@@ -41,13 +41,6 @@ describe('E4-HU3 Formateo de campos de tarjeta', () => {
 describe('E4-HU3 validarTarjeta (frontend, paridad con backend)', () => {
     it('E4_HU3_PU023 · tarjeta correcta → objeto de errores vacío', () => {
         expect(validarTarjeta(OK, AHORA)).toEqual({});
-    });
-
-    it('E4_HU3_PU024 · campos vacíos → "Este campo es obligatorio" en los 4', () => {
-        expect(validarTarjeta({}, AHORA)).toEqual({
-            titular: MSJ_OBLIGATORIO, numero: MSJ_OBLIGATORIO,
-            vencimiento: MSJ_OBLIGATORIO, cvv: MSJ_OBLIGATORIO
-        });
     });
 
     it('E4_HU3_PU025 · titular inválido → "Ingresa un nombre válido"', () => {

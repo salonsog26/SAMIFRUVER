@@ -19,7 +19,7 @@ const PEDIDO = {
 };
 
 describe('E6 etiquetas y estados de pago (utils/despacho.js)', () => {
-    it('E6_HU_PU030 · etiquetaEstadoPago: matriz efectivo/tarjeta × pendiente/aprobado/cancelado/devolución', () => {
+    it('E6_HU4_PU001 · etiquetaEstadoPago: matriz efectivo/tarjeta × pendiente/aprobado/cancelado/devolución', () => {
         // Efectivo: cobro al entregar
         expect(etiquetaEstadoPago({ metodoPago: 'efectivo', pagoEstado: 'aprobado', estado: 'entregado' })).toBe('Cobrado');
         expect(etiquetaEstadoPago({ metodoPago: 'efectivo', pagoEstado: 'pendiente', estado: 'preparacion' })).toBe('Pendiente de cobro');
@@ -31,7 +31,7 @@ describe('E6 etiquetas y estados de pago (utils/despacho.js)', () => {
         expect(etiquetaEstadoPago({ metodoPago: 'tarjeta', pagoEstado: 'aprobado', estado: 'cancelado', devolucionIniciada: false })).toBe('Pagado');
     });
 
-    it('E6_HU_PU031 · notaPago/etiquetaPago/etiquetaEtapa: textos por método y etapa', () => {
+    it('E6_HU4_PU002 · notaPago/etiquetaPago/etiquetaEtapa: textos por método y etapa', () => {
         expect(notaPago({ metodoPago: 'efectivo' })).toBe('Cobrar al entregar');
         expect(notaPago({ metodoPago: 'tarjeta' })).toBe('Pagado en línea');
         expect(etiquetaPago('mercadopago')).toBe('Mercado Pago');
@@ -45,13 +45,13 @@ describe('E6 etiquetas y estados de pago (utils/despacho.js)', () => {
 });
 
 describe('E6 formatos del módulo de despacho', () => {
-    it('E6_HU_PU032 · cop/copCorto: "$32.000 COP" y "$32.000"', () => {
+    it('E6_HU1_PU005 · cop/copCorto: "$32.000 COP" y "$32.000"', () => {
         expect(cop(32000)).toBe('$32.000 COP');
         expect(copCorto(32000)).toBe('$32.000');
         expect(cop(500)).toBe('$500 COP');
     });
 
-    it('E6_HU_PU033 · fechaHoraLista/Despacho/LargaHora12 usan hora de Colombia', () => {
+    it('E6_HU1_PU006 · fechaHoraLista/Despacho/LargaHora12 usan hora de Colombia', () => {
         const iso = '2026-11-20T15:02:00.000Z'; // 10:02 a. m. Bogotá
         expect(fechaHoraLista(iso)).toBe('20 nov. · 10:02 a. m.');
         expect(fechaHoraDespacho(iso)).toBe('20 nov. 2026, 10:02 a. m.');
@@ -60,7 +60,7 @@ describe('E6 formatos del módulo de despacho', () => {
         expect(fechaHoraDespacho(null)).toBe('');
     });
 
-    it('E6_HU_PU034 · diaBogota/hoyBogota devuelven AAAA-MM-DD; etiquetaDia formatea o "Todas las fechas"', () => {
+    it('E6_HU1_PU007 · diaBogota/hoyBogota devuelven AAAA-MM-DD; etiquetaDia formatea o "Todas las fechas"', () => {
         expect(diaBogota('2026-11-20T15:00:00.000Z')).toBe('2026-11-20');
         expect(diaBogota('')).toBe('');
         expect(hoyBogota()).toMatch(/^\d{4}-\d{2}-\d{2}$/);
@@ -71,21 +71,21 @@ describe('E6 formatos del módulo de despacho', () => {
 });
 
 describe('E6 presentación de datos (zonaDe/detalleItem/coincideBusqueda)', () => {
-    it('E6_HU_PU035 · zonaDe: alias distinto de "Casa" + ciudad unidas con " · "; sin alias → solo ciudad', () => {
+    it('E6_HU1_PU008 · zonaDe: alias distinto de "Casa" + ciudad unidas con " · "; sin alias → solo ciudad', () => {
         expect(zonaDe({ alias: 'Oficina', ciudad: 'Bogotá' })).toBe('Oficina · Bogotá');
         expect(zonaDe({ alias: 'Casa', ciudad: 'Bogotá' })).toBe('Bogotá');
         expect(zonaDe({ ciudad: 'Medellín' })).toBe('Medellín');
         expect(zonaDe({})).toBe('');
     });
 
-    it('E6_HU_PU036 · detalleItem: "2 lb × $5.000"; unidad singular/plural', () => {
+    it('E6_HU4_PU003 · detalleItem: "2 lb × $5.000"; unidad singular/plural', () => {
         expect(detalleItem({ cantidad: 2, unidad: 'lb', precioUnitario: 5000 })).toBe('2 lb × $5.000');
         expect(detalleItem({ cantidad: 1, unidad: 'unidad', precioUnitario: 3000 })).toBe('1 unidad × $3.000');
         expect(detalleItem({ cantidad: 3, unidad: 'unidad', precioUnitario: 3000 })).toBe('3 unidades × $3.000');
         expect(detalleItem({ cantidad: 1, precioUnitario: 1000 })).toBe('1 lb × $1.000'); // unidad por defecto
     });
 
-    it('E6_HU_PU037 · coincideBusqueda: número, cliente, dirección y domiciliario; término vacío → true', () => {
+    it('E6_HU1_PU009 · coincideBusqueda: número, cliente, dirección y domiciliario; término vacío → true', () => {
         expect(coincideBusqueda(PEDIDO, '')).toBe(true);
         expect(coincideBusqueda(PEDIDO, '   ')).toBe(true);
         expect(coincideBusqueda(PEDIDO, 'sf-1007')).toBe(true);       // número, case-insensitive
@@ -96,7 +96,7 @@ describe('E6 presentación de datos (zonaDe/detalleItem/coincideBusqueda)', () =
         expect(coincideBusqueda({ numero: 'SF-1' }, 'xyz')).toBe(false);
     });
 
-    it('E6_HU_PU038 · mensajes dinámicos con número de pedido', () => {
+    it('E6_HU1_PU010 · mensajes dinámicos con número de pedido', () => {
         expect(MSJ_NUEVO_PEDIDO('SF-1007')).toContain('SF-1007');
         expect(MSJ_PEDIDO_CANCELADO('SF-1007')).toContain('canceló');
     });
