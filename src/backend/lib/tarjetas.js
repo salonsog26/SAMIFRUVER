@@ -13,6 +13,7 @@ const soloDigitos = (v) => (esTexto(v) || typeof v === 'number' ? String(v).repl
 
 // Algoritmo de Luhn: detecta errores de digitación en el número.
 const luhn = (numero) => {
+    if (!numero) return false;
     let suma = 0;
     let doble = false;
     for (let i = numero.length - 1; i >= 0; i -= 1) {
@@ -27,7 +28,12 @@ const luhn = (numero) => {
 // 'visa' (empieza por 4) | 'mastercard' (51–55 o 2221–2720) | null
 const marcaDe = (numero) => {
     if (/^4\d{15}$/.test(numero)) return 'visa';
-    if (/^(5[1-5]\d{14}|2(2[2-9][1-9]|2[3-9]\d\d|[3-6]\d{3}|7[01]\d\d|720\d)\d{12})$/.test(numero)) return 'mastercard';
+    if (/^5[1-5]\d{14}$/.test(numero)) return 'mastercard';
+    // Mastercard 2-series: BIN 2221–2720 (rango oficial)
+    if (/^2\d{15}$/.test(numero)) {
+        const prefijo = Number(numero.slice(0, 4));
+        if (prefijo >= 2221 && prefijo <= 2720) return 'mastercard';
+    }
     return null;
 };
 

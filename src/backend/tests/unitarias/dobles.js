@@ -30,6 +30,12 @@ export function cargarConBaseSimulada(rutaControlador) {
             esDuplicado: (error) => Boolean(error) && error.code === '23505'
         }
     };
+    // Los controladores capturan `query` al ser requeridos: si un controlador dependencia
+    // (p. ej. pedidos.controller, usado por domicilios y despacho) quedó en caché con un doble
+    // anterior o con la base real, hay que recargarlo también. Se vacían TODOS los controladores.
+    for (const clave of Object.keys(require.cache)) {
+        if (/controllers[\\/]/.test(clave)) delete require.cache[clave];
+    }
     delete require.cache[rutaControladorAbs];
     const controlador = require(rutaControladorAbs);
     const restaurar = () => {
