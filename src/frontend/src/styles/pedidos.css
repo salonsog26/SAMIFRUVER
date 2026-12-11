@@ -22,7 +22,8 @@
 .ped-columnas-seguimiento.con-mapa { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) 320px; }
 .ped-columna-principal, .ped-columna-lateral, .ped-columna-mapa, .ped-columna-media { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
 .ped-columnas-seguimiento .ped-columna-media { grid-column: 1; }
-.ped-dos-tarjetas { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+/* Según el Figma (E3-HU2): "Dirección de entrega" y "Método de pago" van una debajo de la otra, a todo el ancho. */
+.ped-dos-tarjetas { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
 
 .ped-tarjeta { background: #fff; border: 1px solid #DDE7DF; border-radius: 14px; padding: 18px; box-sizing: border-box; }
 .ped-tarjeta-titulo { margin: 0 0 12px; font-size: 16px; color: #10271B; font-weight: 700; }
@@ -111,6 +112,9 @@
 .ped-form-direccion input { padding: 10px 12px; border: 1.5px solid #DDE7DF; border-radius: 10px; font-size: 14px; font-family: inherit; }
 .ped-form-botones { display: flex; gap: 10px; flex-wrap: wrap; }
 .ped-opciones { display: flex; flex-direction: column; gap: 10px; }
+/* Método de pago: las opciones van lado a lado (Figma); la lista de tarjetas guardadas ocupa toda la fila de abajo. */
+.ped-opciones-pago { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.ped-opciones-pago > .pag-sub { order: 3; grid-column: 1 / -1; margin-left: 0; }
 .ped-opcion { display: flex; align-items: center; gap: 12px; padding: 12px 14px; border: 1.5px solid #DDE7DF; border-radius: 12px; cursor: pointer; background: #fff; }
 .ped-opcion { width: 100%; text-align: left; font-family: inherit; }
 .ped-opcion.seleccionada { border-color: #20A34A; background: #F0FAF3; }
@@ -209,6 +213,7 @@
     .ped-titulo { font-size: 24px; }
     .ped-columnas, .ped-columnas-seguimiento, .ped-columnas-seguimiento.con-mapa, .ped-columnas-carrito { grid-template-columns: minmax(0, 1fr); }
     .ped-dos-tarjetas { grid-template-columns: 1fr; }
+    .ped-opciones-pago { grid-template-columns: minmax(0, 1fr); }
     .public-navbar-links { display: none; }
     .alert-toast-fijo { top: 70px; right: 16px; left: 16px; }
 

@@ -34,7 +34,29 @@ app.use('/api/metodos-pago', metodosPagoRoutes);
 app.get('/api/health', async (req, res) => {
     try {
         await query('SELECT 1');
-        res.json({ status: 'OK', message: 'Servidor de SAMIFRUBER funcionando correctamente', baseDatos: 'conectada' });
+        // Comprueba que la base tenga el esquema que espera este código (si no, crear pedidos falla con "Error interno").
+        // Si la comprobación misma no se puede hacer, no se marca como error: solo se omite.
+        let esquema = { alDia: true, faltantes: [] };
+        try {
+            const { rows } = await query(
+                `SELECT table_name, column_name FROM information_schema.columns WHERE table_name IN ('pedidos', 'metodos_pago', 'despachadores')`
+            );
+            const existentes = new Set(rows.map((r) => `${r.table_name}.${r.column_name}`));
+            const tablas = new Set(rows.map((r) => r.table_name));
+            const faltantes = [
+                ...['pedidos.pago_estado', 'pedidos.pago_referencia', 'pedidos.metodo_pago_id'].filter((c) => !existentes.has(c)),
+                ...['metodos_pago', 'despachadores'].filter((t) => !tablas.has(t)).map((t) => `tabla ${t}`)
+            ];
+            esquema = { alDia: faltantes.length === 0, faltantes };
+        } catch (e) { esquema = { alDia: null, faltantes: [] }; }
+        res.json({
+            status: esquema.alDia === false ? 'ADVERTENCIA' : 'OK',
+            message: esquema.alDia === false
+                ? 'Servidor funcionando, pero la base de datos está desactualizada: ejecuta npm run db:init'
+                : 'Servidor de SAMIFRUBER funcionando correctamente',
+            baseDatos: 'conectada',
+            esquema
+        });
     } catch (error) {
         res.status(503).json({ status: 'ERROR', message: 'El servidor funciona, pero no hay conexión con la base de datos', baseDatos: 'sin conexión' });
     }

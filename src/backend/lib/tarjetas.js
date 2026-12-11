@@ -73,7 +73,7 @@ const validarTarjeta = (body = {}, ahora = new Date()) => {
 
     const cvv = soloDigitos(body.cvv);
     if (!cvv) errores.cvv = MSJ_OBLIGATORIO;
-    else if (!/^\d{3,4}$/.test(cvv)) errores.cvv = MSJ_CVV_INVALIDO;
+    else if (!/^\d{3}$/.test(cvv)) errores.cvv = MSJ_CVV_INVALIDO;
 
     // El número completo y el CVV se validan aquí y se descartan: solo se conservan los 4 últimos dígitos.
     const datos = Object.keys(errores).length

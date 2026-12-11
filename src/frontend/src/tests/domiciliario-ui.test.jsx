@@ -1,7 +1,7 @@
 // Pruebas del portal del domiciliario (E5-HU1, E5-HU2, E5-HU3).
 import React from 'react';
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { screen, waitFor, within, cleanup } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import MisPedidos from '../pages/domiciliario/MisPedidos';
 import DetallePedido from '../pages/domiciliario/DetallePedido';
@@ -48,7 +48,7 @@ const respuestaLista = (pedidos, resumen = {}) => ({
     }
 });
 
-beforeEach(() => ponerSesion(SESION_DOMICILIARIO));
+beforeEach(() => { localStorage.removeItem('samifruver_dom_avisos_cancelacion_cerrados'); ponerSesion(SESION_DOMICILIARIO); });
 afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals(); });
 
 describe('E5-HU2 Mis pedidos asignados', () => {
@@ -96,6 +96,21 @@ describe('E5-HU2 Mis pedidos asignados', () => {
         expect(fila.className).toContain('dom-pedido-cancelado');
         expect(within(fila).getByRole('button', { name: 'Iniciar entrega' })).toBeDisabled();
         expect(within(fila).queryByRole('link', { name: /Ver detalle/ })).not.toBeInTheDocument();
+    });
+
+    it('pedido cancelado: el aviso amarillo se puede cerrar, no reaparece al recargar y la fila se conserva', async () => {
+        const cancelado = domPedido('cancelado', { canceladoEn: '2026-11-20T15:00:00.000Z' });
+        const rutas = { 'GET /api/domicilios/pedidos?vista=activos': respuestaLista([cancelado], {}) };
+        montar(rutas);
+        const texto = /El cliente canceló el pedido #SF-1007\. Fue retirado de tus entregas pendientes/;
+        expect(await screen.findByText(texto)).toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Cerrar aviso' }));
+        expect(screen.queryByText(texto)).not.toBeInTheDocument();
+        expect(document.querySelector('.dom-pedido-cancelado')).toBeInTheDocument();
+        cleanup();
+        montar(rutas);
+        await screen.findByText('Pedidos del día');
+        expect(screen.queryByText(texto)).not.toBeInTheDocument();
     });
 
     it('nuevo pedido asignado: toast, badge "Nuevo" y contador actualizado', async () => {
@@ -248,6 +263,15 @@ describe('E5-HU3 Información del pedido y pago', () => {
         expect(enlace).toHaveAttribute('href', expect.stringContaining('tel:'));
         await userEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
         await waitFor(() => expect(screen.queryByText('Contactar al cliente')).not.toBeInTheDocument());
+    });
+
+    it('muestra el teléfono de entrega escrito en el pedido, no el del perfil del cliente', async () => {
+        montarDetalle(domPedido('en_camino', { clienteTelefono: '300 111 2233' }));
+        await screen.findByText('Detalle del pedido asignado');
+        expect(screen.getAllByText('310 555 0182').length).toBeGreaterThan(0);
+        expect(screen.queryByText('300 111 2233')).not.toBeInTheDocument();
+        await userEvent.click(screen.getByRole('button', { name: 'Llamar' }));
+        expect(screen.getByRole('link', { name: /Llamar/ })).toHaveAttribute('href', 'tel:+573105550182');
     });
 });
 
