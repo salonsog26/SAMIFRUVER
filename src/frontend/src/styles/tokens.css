@@ -1,0 +1,51 @@
+/* src/styles/tokens.css — Design Tokens: única fuente de color, tipografía, espaciado, radios y sombras.
+   Rediseño "Opción B (Minimal)". Cambiar el aspecto = cambiar estos valores. */
+:root {
+    /* color */
+    --ink: #10271B;            /* texto principal */
+    --ink-muted: #4A5F53;      /* texto secundario (4.5:1 sobre blanco) */
+    --bg: #FFFFFF;
+    --surface: #F2F5F3;        /* inputs, fondos suaves */
+    --surface-green: #EAF2EC;
+    --line: #E4EAE6;           /* bordes finos */
+    --line-strong: #D5DED8;
+    --brand: #20A34A;          /* acentos, rellenos */
+    --brand-strong: #15803D;   /* texto verde y botones con texto blanco (≥4.5:1) */
+    --ink-hover: #24402F;      /* fondo --ink al pasar el cursor */
+    --danger: #D92D20;
+    --warning: #B54708;
+    --success: #15803D;
+
+    /* tintes de categoría/producto */
+    --tint-amarillo: #FBF0D2;
+    --tint-rosa: #FBE3E3;
+    --tint-naranja: #FBE6DA;
+    --tint-verde: #E3F0DD;
+    --tint-durazno: #FCEBD3;
+    --tint-lima: #FAF3CF;
+    --tint-lila: #EDE4F5;
+
+    /* tipografía */
+    --font-display: 'Space Grotesk', sans-serif;  /* pesos 500/600/700 */
+    --font-body: 'Inter', sans-serif;
+
+    /* forma */
+    --r-sm: 8px;
+    --r-md: 12px;
+    --r-lg: 16px;
+    --r-xl: 24px;
+    --r-pill: 999px;
+    --space-1: 4px;
+    --space-2: 8px;
+    --space-3: 12px;
+    --space-4: 16px;
+    --space-5: 24px;
+    --space-6: 32px;
+    --space-7: 48px;
+    --space-8: 64px;
+    --container-pad: 64px;
+}
+
+@media (max-width: 640px) {
+    :root { --container-pad: 24px; }
+}

@@ -64,31 +64,23 @@ function CatalogoPublico() {
 
             {/* Hero */}
             <section className="public-hero">
-                <img
-                    src={bannerCatalogo}
-                    alt="Cosecha local"
-                    className="public-hero-image"
-                    style={{ objectPosition: 'center 30%' }}
-                />
-                <div className="public-hero-overlay" />
-                <div className="public-hero-content">
-                    <span className="public-hero-tag">COSECHA LOCAL · CALIDAD REAL</span>
-                    <h1 className="public-hero-title">Del campo a tu puerta.<br />Frescura garantizada</h1>
-                </div>
+                <span className="public-hero-tag">COSECHA LOCAL · CALIDAD REAL</span>
+                <h1 className="public-hero-title">
+                    Del campo a tu puerta.<br />
+                    <span className="public-hero-title-acento">Frescura garantizada.</span>
+                </h1>
+                <img src={bannerCatalogo} alt="Cosecha local" className="public-hero-image" />
             </section>
 
             {/* Sección de productos */}
             <section className="public-products-section">
-                <div className="public-products-header">
-                    <div>
-                        <h2 className="public-products-title">Productos frescos</h2>
-                        <p className="public-products-subtitle">Seleccionados para tu mesa, directo de la cosecha.</p>
-                    </div>
-                    <a href="#todos" className="public-products-link">Ver todos los productos →</a>
+                <div>
+                    <h2 className="public-products-title">Productos frescos</h2>
+                    <p className="public-products-subtitle">Seleccionados para tu mesa, directo de la cosecha.</p>
                 </div>
 
                 {cargando ? (
-                    <p style={{ padding: '20px', fontFamily: 'Inter', color: '#8D6E63' }}>Cargando productos de la cosecha...</p>
+                    <p className="public-products-cargando">Cargando productos de la cosecha...</p>
                 ) : (
                     <div className="public-products-grid">
                         {productosDestacados.map((producto) => (

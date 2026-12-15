@@ -1,7 +1,7 @@
 // src/components/public/Navbar.jsx
 import React from 'react';
 import { Link, NavLink } from 'react-router-dom';
-import { ShoppingCart } from 'lucide-react';
+import { ShoppingCart, Search } from 'lucide-react';
 import { obtenerSesion } from '../../utils/auth';
 import { useCarrito } from '../../utils/carrito';
 import logo from '../../assets/logo-samifruver.png';
@@ -19,8 +19,8 @@ function Navbar({ cartCount }) {
 
     return (
         <header className="public-navbar">
-            <Link to="/" className="public-navbar-brand" style={{ textDecoration: 'none' }}>
-                <img src={logo} alt="Samifruver" style={{ height: 32, width: 'auto' }} />
+            <Link to="/" className="public-navbar-brand">
+                <img src={logo} alt="Samifruver" className="public-navbar-logo-img" />
             </Link>
 
             {esCliente && (
@@ -31,14 +31,15 @@ function Navbar({ cartCount }) {
                 </nav>
             )}
 
-            <div className="public-navbar-search">
-                <div className="public-navbar-search-icon" />
+            <label className="public-navbar-search">
+                <Search className="public-navbar-search-icon" size={18} aria-hidden="true" />
                 <input
                     type="text"
                     className="public-navbar-search-input"
                     placeholder="Buscar frutas, verduras..."
+                    aria-label="Buscar productos"
                 />
-            </div>
+            </label>
 
             <div className="public-navbar-actions">
                 <Link to="/carrito" className="public-navbar-cart" aria-label={`Carrito, ${cantidad} ${cantidad === 1 ? 'unidad' : 'unidades'}`}>
