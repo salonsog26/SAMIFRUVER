@@ -1,6 +1,6 @@
 // PRUEBAS UNITARIAS · Sprint 2 · Épica E2 Gestión de usuario (backend)
 // Unidades: validarCamposCliente / limpiarEspacios (lib/validaciones.js),
-// login unificado (controllers/auth.controller.js) y loginCliente/registro/edición
+// login unificado (controllers/auth.controller.js) y registro/edición
 // de perfil (controllers/clientes.controller.js).
 // Los controladores se ejecutan con dobles de BD (tests/unitarias/dobles.js): sin servidor ni PostgreSQL.
 import { describe, it, expect, afterEach, vi } from 'vitest';
@@ -181,47 +181,6 @@ describe('E1/E2/E5/E6 Login unificado (auth.controller.login)', () => {
 });
 
 // ===================================================================== login de cliente (clientes.controller)
-describe('E2-HU2 Login de cliente (clientes.controller.loginCliente)', () => {
-    it('E2_HU2_PU005 · credenciales correctas → 200, token y cliente sin password_hash', async () => {
-        entorno = cargarConBaseSimulada('../../controllers/clientes.controller');
-        entorno.query.mockResolvedValueOnce(filas(CLIENTE_FILA));
-        vi.spyOn(passwords, 'verificar').mockResolvedValue(true);
-        const res = respuestaSimulada();
-
-        await ejecutar(entorno.controlador.loginCliente, { body: { correo: '  ANA@CORREO.COM ', password: 'clave1234' } }, res);
-
-        expect(entorno.query.mock.calls[0][1]).toEqual(['ana@correo.com']); // correo normalizado
-        expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
-            mensaje: 'Inicio de sesión exitoso', token: expect.stringMatching(/^cliente\.1\./)
-        }));
-        expect(res.json.mock.calls[0][0].cliente.password_hash).toBeUndefined();
-    });
-
-    it('E2_HU2_PU006 · contraseña con espacios al inicio → verificar recibe el texto exacto y responde 401', async () => {
-        entorno = cargarConBaseSimulada('../../controllers/clientes.controller');
-        entorno.query.mockResolvedValueOnce(filas(CLIENTE_FILA));
-        const espia = vi.spyOn(passwords, 'verificar').mockResolvedValue(false);
-        const res = respuestaSimulada();
-
-        await ejecutar(entorno.controlador.loginCliente, { body: { correo: 'ana@correo.com', password: '  clave1234' } }, res);
-
-        expect(espia).toHaveBeenCalledWith('  clave1234', 'hash-secreto');
-        expect(res.status).toHaveBeenCalledWith(401);
-    });
-
-    it('E2_HU2_PU007 · usuario inexistente → 401 sin llamar a verificar', async () => {
-        entorno = cargarConBaseSimulada('../../controllers/clientes.controller');
-        entorno.query.mockResolvedValueOnce(filas());
-        const espia = vi.spyOn(passwords, 'verificar').mockResolvedValue(true);
-        const res = respuestaSimulada();
-
-        await ejecutar(entorno.controlador.loginCliente, { body: { correo: 'nadie@correo.com', password: 'cualquiera1' } }, res);
-
-        expect(espia).not.toHaveBeenCalled();
-        expect(res.status).toHaveBeenCalledWith(401);
-    });
-});
-
 // ===================================================================== registro y edición de perfil
 describe('E2-HU1 Registro de cliente (clientes.controller.registrarCliente)', () => {
     it('E2_HU1_PU008 · correo ya registrado → 409 "El usuario ya existe" sin INSERT', async () => {

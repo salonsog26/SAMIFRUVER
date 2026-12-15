@@ -8,7 +8,7 @@
 const { query } = require('../lib/db');
 const { asincrono, idDeUrl } = require('../lib/util');
 const { idDeToken } = require('../lib/tokens');
-const { serializarPedido, itemsDe, ErrorNegocio, MSJ_NO_ENCONTRADO } = require('./pedidos.controller');
+const { serializarPedido, itemsDe, itemsDePedidos, ErrorNegocio, MSJ_NO_ENCONTRADO } = require('./pedidos.controller');
 
 const MSJ_SIN_SESION = 'Inicia sesión para continuar.';
 const MSJ_ASIGNADO = 'Domiciliario asignado correctamente';
@@ -29,7 +29,6 @@ const MSJ_YA_SALIO = 'Este pedido ya salió a entrega.';
 const VISTAS = ['pendientes', 'asignados', 'despacho'];
 const HORA_ENTREGA_MIN = 60; // misma ventana que usa la asignación existente (pedidos.controller)
 
-const responderError = (res, error) => res.status(error.status).json({ mensaje: error.mensaje });
 
 // ---------------------------------------------------------------- identificación del despachador
 const requiereDespachador = asincrono(async (req, res, next) => {
@@ -83,8 +82,8 @@ const despachoDe = (p) => {
     };
 };
 
-const aPedidoDespacho = async (fila) => ({
-    ...serializarPedido(fila, await itemsDe(fila.id)),
+const aPedidoDespacho = (fila, items) => ({
+    ...serializarPedido(fila, items),
     domiciliario: fila.domiciliario_id
         ? { id: fila.domiciliario_id, nombre: fila.dom_nombre, telefono: fila.dom_telefono, vehiculo: fila.dom_vehiculo, foto: fila.dom_foto || '' }
         : null,
@@ -93,7 +92,7 @@ const aPedidoDespacho = async (fila) => ({
 
 const leerPedido = async (id) => {
     const { rows } = await query(`${SELECT_PEDIDO} WHERE p.id = $1`, [id]);
-    return rows[0] ? aPedidoDespacho(rows[0]) : null;
+    return rows[0] ? aPedidoDespacho(rows[0], await itemsDe(id)) : null;
 };
 
 // Disponible = no tiene ninguna entrega "en camino" en este momento (regla acordada para E6-HU2).
@@ -113,8 +112,8 @@ const domiciliariosConDisponibilidad = async () => {
 const listarPedidos = asincrono(async (req, res) => {
     const vista = VISTAS.includes(req.query.vista) ? req.query.vista : 'pendientes';
     const { rows } = await query(`${SELECT_PEDIDO} WHERE ${FILTRO_VISTA[vista]} ORDER BY ${ORDEN_VISTA[vista]}`);
-    const pedidos = [];
-    for (const fila of rows) pedidos.push(await aPedidoDespacho(fila));
+    const items = await itemsDePedidos(rows.map((f) => f.id));
+    const pedidos = rows.map((fila) => aPedidoDespacho(fila, items.get(fila.id)));
     if (vista === 'asignados') {
         const clave = (p) => p.asignadoEn || p.creadoEn || '';
         pedidos.sort((a, b) => (clave(a) < clave(b) ? 1 : clave(a) > clave(b) ? -1 : b.id - a.id));
@@ -144,48 +143,43 @@ const listarDomiciliarios = asincrono(async (req, res) => {
 const asignarDomiciliario = asincrono(async (req, res) => {
     const id = idDeUrl(req.params.id);
     if (id === null) return res.status(404).json({ mensaje: MSJ_NO_ENCONTRADO });
-    try {
-        const actual = (await query('SELECT id, estado, domiciliario_id FROM pedidos WHERE id = $1', [id])).rows[0];
-        if (!actual) throw new ErrorNegocio(404, MSJ_NO_ENCONTRADO);
-        if (actual.estado === 'cancelado') throw new ErrorNegocio(409, MSJ_CANCELADO);
-        if (actual.domiciliario_id) {
-            // CA4: se conserva la asignación existente; se devuelve el pedido para mostrar a quién está asignado.
-            return res.status(409).json({ mensaje: MSJ_YA_ASIGNADO, pedido: await leerPedido(id) });
-        }
-        if (actual.estado !== 'recibido' && actual.estado !== 'preparacion') throw new ErrorNegocio(409, MSJ_YA_SALIO);
-
-        const domiciliarioId = idDeUrl(req.body && req.body.domiciliarioId);
-        if (domiciliarioId === null) throw new ErrorNegocio(400, MSJ_SIN_SELECCION);
-
-        const lista = await domiciliariosConDisponibilidad();
-        if (!lista.some((d) => d.disponible)) throw new ErrorNegocio(409, MSJ_SIN_DISPONIBLES);
-        const elegido = lista.find((d) => Number(d.id) === domiciliarioId);
-        if (!elegido) throw new ErrorNegocio(404, MSJ_DOM_NO_ENCONTRADO);
-        if (!elegido.disponible) throw new ErrorNegocio(409, MSJ_DOM_NO_DISPONIBLE);
-
-        const entrega = new Date(Date.now() + HORA_ENTREGA_MIN * 60000).toISOString();
-        // Una sola sentencia: si otro despachador lo asignó un instante antes, no se sobrescribe.
-        const r = await query(
-            `UPDATE pedidos SET
-                domiciliario_id = $2,
-                asignado_en = now(),
-                entrega_estimada = $3,
-                estado = CASE WHEN estado = 'recibido' THEN 'preparacion' ELSE estado END,
-                preparacion_en = CASE WHEN estado = 'recibido' THEN now() ELSE preparacion_en END
-             WHERE id = $1 AND domiciliario_id IS NULL AND estado IN ('recibido', 'preparacion')
-             RETURNING id`,
-            [id, domiciliarioId, entrega]
-        );
-        if (!r.rows[0]) {
-            const p = await leerPedido(id);
-            if (p && p.estado === 'cancelado') throw new ErrorNegocio(409, MSJ_CANCELADO);
-            return res.status(409).json({ mensaje: MSJ_YA_ASIGNADO, pedido: p });
-        }
-        res.json({ mensaje: MSJ_ASIGNADO, pedido: await leerPedido(id) });
-    } catch (error) {
-        if (error instanceof ErrorNegocio) return responderError(res, error);
-        throw error;
+    const actual = (await query('SELECT id, estado, domiciliario_id FROM pedidos WHERE id = $1', [id])).rows[0];
+    if (!actual) throw new ErrorNegocio(404, MSJ_NO_ENCONTRADO);
+    if (actual.estado === 'cancelado') throw new ErrorNegocio(409, MSJ_CANCELADO);
+    if (actual.domiciliario_id) {
+        // CA4: se conserva la asignación existente; se devuelve el pedido para mostrar a quién está asignado.
+        return res.status(409).json({ mensaje: MSJ_YA_ASIGNADO, pedido: await leerPedido(id) });
     }
+    if (actual.estado !== 'recibido' && actual.estado !== 'preparacion') throw new ErrorNegocio(409, MSJ_YA_SALIO);
+
+    const domiciliarioId = idDeUrl(req.body && req.body.domiciliarioId);
+    if (domiciliarioId === null) throw new ErrorNegocio(400, MSJ_SIN_SELECCION);
+
+    const lista = await domiciliariosConDisponibilidad();
+    if (!lista.some((d) => d.disponible)) throw new ErrorNegocio(409, MSJ_SIN_DISPONIBLES);
+    const elegido = lista.find((d) => Number(d.id) === domiciliarioId);
+    if (!elegido) throw new ErrorNegocio(404, MSJ_DOM_NO_ENCONTRADO);
+    if (!elegido.disponible) throw new ErrorNegocio(409, MSJ_DOM_NO_DISPONIBLE);
+
+    const entrega = new Date(Date.now() + HORA_ENTREGA_MIN * 60000).toISOString();
+    // Una sola sentencia: si otro despachador lo asignó un instante antes, no se sobrescribe.
+    const r = await query(
+        `UPDATE pedidos SET
+            domiciliario_id = $2,
+            asignado_en = now(),
+            entrega_estimada = $3,
+            estado = CASE WHEN estado = 'recibido' THEN 'preparacion' ELSE estado END,
+            preparacion_en = CASE WHEN estado = 'recibido' THEN now() ELSE preparacion_en END
+         WHERE id = $1 AND domiciliario_id IS NULL AND estado IN ('recibido', 'preparacion')
+         RETURNING id`,
+        [id, domiciliarioId, entrega]
+    );
+    if (!r.rows[0]) {
+        const p = await leerPedido(id);
+        if (p && p.estado === 'cancelado') throw new ErrorNegocio(409, MSJ_CANCELADO);
+        return res.status(409).json({ mensaje: MSJ_YA_ASIGNADO, pedido: p });
+    }
+    res.json({ mensaje: MSJ_ASIGNADO, pedido: await leerPedido(id) });
 });
 
 // ---------------------------------------------------------------- preparación (requisito de HU3)
@@ -194,28 +188,23 @@ const asignarDomiciliario = asincrono(async (req, res) => {
 const marcarPreparado = asincrono(async (req, res) => {
     const id = idDeUrl(req.params.id);
     if (id === null) return res.status(404).json({ mensaje: MSJ_NO_ENCONTRADO });
-    try {
-        const r = await query(
-            `UPDATE pedidos SET
-                preparado_en = now(),
-                estado = CASE WHEN estado = 'recibido' THEN 'preparacion' ELSE estado END,
-                preparacion_en = CASE WHEN estado = 'recibido' THEN now() ELSE preparacion_en END
-             WHERE id = $1 AND estado IN ('recibido', 'preparacion') AND preparado_en IS NULL
-             RETURNING id`,
-            [id]
-        );
-        if (!r.rows[0]) {
-            const p = (await query('SELECT estado, preparado_en FROM pedidos WHERE id = $1', [id])).rows[0];
-            if (!p) throw new ErrorNegocio(404, MSJ_NO_ENCONTRADO);
-            if (p.estado === 'cancelado') throw new ErrorNegocio(409, MSJ_CANCELADO);
-            if (p.preparado_en) throw new ErrorNegocio(409, MSJ_YA_PREPARADO);
-            throw new ErrorNegocio(409, MSJ_YA_SALIO);
-        }
-        res.json({ mensaje: MSJ_PREPARADO, pedido: await leerPedido(id) });
-    } catch (error) {
-        if (error instanceof ErrorNegocio) return responderError(res, error);
-        throw error;
+    const r = await query(
+        `UPDATE pedidos SET
+            preparado_en = now(),
+            estado = CASE WHEN estado = 'recibido' THEN 'preparacion' ELSE estado END,
+            preparacion_en = CASE WHEN estado = 'recibido' THEN now() ELSE preparacion_en END
+         WHERE id = $1 AND estado IN ('recibido', 'preparacion') AND preparado_en IS NULL
+         RETURNING id`,
+        [id]
+    );
+    if (!r.rows[0]) {
+        const p = (await query('SELECT estado, preparado_en FROM pedidos WHERE id = $1', [id])).rows[0];
+        if (!p) throw new ErrorNegocio(404, MSJ_NO_ENCONTRADO);
+        if (p.estado === 'cancelado') throw new ErrorNegocio(409, MSJ_CANCELADO);
+        if (p.preparado_en) throw new ErrorNegocio(409, MSJ_YA_PREPARADO);
+        throw new ErrorNegocio(409, MSJ_YA_SALIO);
     }
+    res.json({ mensaje: MSJ_PREPARADO, pedido: await leerPedido(id) });
 });
 
 // ---------------------------------------------------------------- HU3: despachar el pedido
@@ -226,38 +215,33 @@ const marcarPreparado = asincrono(async (req, res) => {
 const despacharPedido = asincrono(async (req, res) => {
     const id = idDeUrl(req.params.id);
     if (id === null) return res.status(404).json({ mensaje: MSJ_NO_ENCONTRADO });
-    try {
-        const r = await query(
-            `UPDATE pedidos SET despachado_en = now(), despachador_id = $2
-             WHERE id = $1 AND estado = 'preparacion' AND domiciliario_id IS NOT NULL
-               AND preparado_en IS NOT NULL AND despachado_en IS NULL
-             RETURNING id`,
-            [id, req.despachador.id]
-        );
-        if (!r.rows[0]) {
-            const p = (await query(
-                'SELECT estado, domiciliario_id, preparado_en, despachado_en FROM pedidos WHERE id = $1', [id]
-            )).rows[0];
-            if (!p) throw new ErrorNegocio(404, MSJ_NO_ENCONTRADO);
-            if (p.estado === 'cancelado') throw new ErrorNegocio(409, MSJ_CANCELADO);
-            if (p.despachado_en) throw new ErrorNegocio(409, MSJ_YA_DESPACHADO);
-            if (!p.domiciliario_id) throw new ErrorNegocio(409, MSJ_SIN_DOMICILIARIO);
-            if (!p.preparado_en) throw new ErrorNegocio(409, MSJ_NO_PREPARADO);
-            throw new ErrorNegocio(409, MSJ_YA_SALIO);
-        }
-        const pedido = await leerPedido(id);
-        res.json({
-            mensaje: MSJ_DESPACHADO,
-            pedido,
-            notificacion: {
-                domiciliarioId: pedido.domiciliario.id,
-                mensaje: `${pedido.domiciliario.nombre} notificado para recoger el pedido.`
-            }
-        });
-    } catch (error) {
-        if (error instanceof ErrorNegocio) return responderError(res, error);
-        throw error;
+    const r = await query(
+        `UPDATE pedidos SET despachado_en = now(), despachador_id = $2
+         WHERE id = $1 AND estado = 'preparacion' AND domiciliario_id IS NOT NULL
+           AND preparado_en IS NOT NULL AND despachado_en IS NULL
+         RETURNING id`,
+        [id, req.despachador.id]
+    );
+    if (!r.rows[0]) {
+        const p = (await query(
+            'SELECT estado, domiciliario_id, preparado_en, despachado_en FROM pedidos WHERE id = $1', [id]
+        )).rows[0];
+        if (!p) throw new ErrorNegocio(404, MSJ_NO_ENCONTRADO);
+        if (p.estado === 'cancelado') throw new ErrorNegocio(409, MSJ_CANCELADO);
+        if (p.despachado_en) throw new ErrorNegocio(409, MSJ_YA_DESPACHADO);
+        if (!p.domiciliario_id) throw new ErrorNegocio(409, MSJ_SIN_DOMICILIARIO);
+        if (!p.preparado_en) throw new ErrorNegocio(409, MSJ_NO_PREPARADO);
+        throw new ErrorNegocio(409, MSJ_YA_SALIO);
     }
+    const pedido = await leerPedido(id);
+    res.json({
+        mensaje: MSJ_DESPACHADO,
+        pedido,
+        notificacion: {
+            domiciliarioId: pedido.domiciliario.id,
+            mensaje: `${pedido.domiciliario.nombre} notificado para recoger el pedido.`
+        }
+    });
 });
 
 const perfil = asincrono(async (req, res) => {

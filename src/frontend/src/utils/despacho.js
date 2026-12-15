@@ -1,23 +1,7 @@
 // src/utils/despacho.js — Épica 6: llamadas a la API del despachador, textos y formatos de las pantallas.
 // El despachador se identifica con el token de su sesión (igual que el cliente y el domiciliario).
-import { API_URL } from './config';
-import { cabeceraSesion } from './auth';
-import { formatoCOP, fechaCorta, fechaLarga } from './pedidos';
+import { pedir, formatoCOP, fechaCorta, fechaLarga } from './pedidos';
 import { hora12 } from './domicilios';
-
-const cabeceras = (extra = {}) => ({ 'Content-Type': 'application/json', ...cabeceraSesion(), ...extra });
-
-// Devuelve { ok, status, data, red? } sin lanzar errores: las pantallas deciden qué mensaje mostrar.
-async function pedir(ruta, opciones = {}) {
-    try {
-        const respuesta = await fetch(`${API_URL}${ruta}`, { ...opciones, headers: cabeceras(opciones.headers) });
-        let data = {};
-        try { data = await respuesta.json(); } catch (e) { /* respuesta sin cuerpo */ }
-        return { ok: respuesta.ok, status: respuesta.status, data };
-    } catch (error) {
-        return { ok: false, status: 0, red: true, data: {}, mensaje: 'No se pudo conectar con el servidor. Intenta de nuevo.' };
-    }
-}
 
 export const listarPedidosDespacho = (vista) => pedir(`/api/despacho/pedidos?vista=${vista}`);
 export const obtenerPedidoDespacho = (id) => pedir(`/api/despacho/pedidos/${id}`);

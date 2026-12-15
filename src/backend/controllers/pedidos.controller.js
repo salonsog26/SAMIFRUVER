@@ -6,7 +6,7 @@
 // Sesión: el cliente envía "Authorization: Bearer <token>" (firmado al iniciar sesión, ver lib/tokens.js) y cada
 // consulta se filtra por ese cliente, así que nadie puede ver ni cancelar pedidos ajenos.
 const { query, transaccion } = require('../lib/db');
-const { esTexto, asincrono, idDeUrl } = require('../lib/util');
+const { esTexto, asincrono, idDeUrl, ErrorNegocio } = require('../lib/util');
 const { cobrar } = require('../lib/pasarela');
 const { idDeToken } = require('../lib/tokens');
 const { estaVencida } = require('../lib/tarjetas');
@@ -37,11 +37,6 @@ const MSJ_NO_ENCONTRADO = 'Pedido no encontrado';
 const MSJ_NO_CANCELABLE = 'Este pedido ya no se puede cancelar porque está en camino o fue entregado.';
 const MSJ_YA_CANCELADO = 'Este pedido ya fue cancelado.';
 
-// Error "esperado" (400, 404, 409...): se responde tal cual y, si ocurre dentro de una transacción, la deshace.
-class ErrorNegocio extends Error {
-    constructor(status, mensaje, extra = {}) { super(mensaje); this.status = status; this.mensaje = mensaje; this.extra = extra; }
-}
-const responderError = (res, error) => res.status(error.status).json({ mensaje: error.mensaje, ...error.extra });
 
 const iso = (fecha) => (fecha ? new Date(fecha).toISOString() : null);
 const numeroPedido = (id) => `SF-${1000 + id}`;
@@ -141,6 +136,17 @@ const itemsDe = async (pedidoId, ejecutar = query) => {
     return rows;
 };
 
+// Productos de varios pedidos en una sola consulta: Map(pedidoId → filas). Evita una consulta por pedido.
+const itemsDePedidos = async (ids) => {
+    const mapa = new Map(ids.map((id) => [id, []]));
+    if (ids.length === 0) return mapa;
+    // IN ($1, $2, ...) y no ANY($1): pg-mem (base de las pruebas) ignora el índice con ANY y no devuelve filas.
+    const marcas = ids.map((_, i) => `$${i + 1}`).join(', ');
+    const { rows } = await query(`SELECT * FROM pedido_items WHERE pedido_id IN (${marcas}) ORDER BY id`, ids);
+    for (const i of rows) if (mapa.has(i.pedido_id)) mapa.get(i.pedido_id).push(i);
+    return mapa;
+};
+
 // ---------------------------------------------------------------- identificación del cliente
 const requiereCliente = asincrono(async (req, res, next) => {
     const id = idDeToken(req, 'cliente');
@@ -209,89 +215,84 @@ const leerItems = (body) => {
 // no se crea el pedido y el stock queda intacto (todo ocurre en una transacción).
 const crearPedido = asincrono(async (req, res) => {
     const body = req.body || {};
-    try {
-        const mapa = leerItems(body);
-        if (!METODOS_PAGO.includes(body.metodoPago)) throw new ErrorNegocio(400, MSJ_SIN_PAGO);
-        const dir = leerDireccion(body, req.cliente);
+    const mapa = leerItems(body);
+    if (!METODOS_PAGO.includes(body.metodoPago)) throw new ErrorNegocio(400, MSJ_SIN_PAGO);
+    const dir = leerDireccion(body, req.cliente);
 
-        let tarjeta = null;
-        if (body.metodoPago === 'tarjeta') {
-            const tarjetaId = idDeUrl(body.metodoPagoId);
-            if (tarjetaId !== null) {
-                const t = await query('SELECT * FROM metodos_pago WHERE id = $1 AND cliente_id = $2', [tarjetaId, req.cliente.id]);
-                tarjeta = t.rows[0] || null;
-            }
-            if (!tarjeta) throw new ErrorNegocio(400, MSJ_SIN_TARJETA);
-            if (estaVencida({ mes: Number(tarjeta.vence_mes), anio: Number(tarjeta.vence_anio) })) throw new ErrorNegocio(400, MSJ_TARJETA_VENCIDA);
+    let tarjeta = null;
+    if (body.metodoPago === 'tarjeta') {
+        const tarjetaId = idDeUrl(body.metodoPagoId);
+        if (tarjetaId !== null) {
+            const t = await query('SELECT * FROM metodos_pago WHERE id = $1 AND cliente_id = $2', [tarjetaId, req.cliente.id]);
+            tarjeta = t.rows[0] || null;
         }
-        const efectivo = body.metodoPago === 'efectivo';
-        const detallePago = efectivo ? DETALLE_EFECTIVO : `${MARCAS[tarjeta.marca] || tarjeta.marca} terminada en ${tarjeta.ultimos4}`;
+        if (!tarjeta) throw new ErrorNegocio(400, MSJ_SIN_TARJETA);
+        if (estaVencida({ mes: Number(tarjeta.vence_mes), anio: Number(tarjeta.vence_anio) })) throw new ErrorNegocio(400, MSJ_TARJETA_VENCIDA);
+    }
+    const efectivo = body.metodoPago === 'efectivo';
+    const detallePago = efectivo ? DETALLE_EFECTIVO : `${MARCAS[tarjeta.marca] || tarjeta.marca} terminada en ${tarjeta.ultimos4}`;
 
-        const pedidoId = await transaccion(async (cx) => {
-            const lineas = [];
-            // Orden por id: dos pedidos simultáneos con los mismos productos no se bloquean entre sí.
-            for (const [productoId, cantidad] of [...mapa.entries()].sort((a, b) => a[0] - b[0])) {
-                // Descuenta el stock solo si alcanza (una sola sentencia → sin carreras entre clientes).
-                const r = await cx.query(
-                    `UPDATE productos SET stock = stock - $2, actualizado_en = now()
-                     WHERE id = $1 AND stock >= $2
-                     RETURNING nombre, precio, unidad, imagen`,
-                    [productoId, cantidad]
-                );
-                if (!r.rows[0]) {
-                    const p = await cx.query('SELECT nombre, stock, unidad FROM productos WHERE id = $1', [productoId]);
-                    if (!p.rows[0]) throw new ErrorNegocio(400, 'Uno de los productos del carrito ya no está disponible.');
-                    throw new ErrorNegocio(409, `No hay suficiente stock de ${p.rows[0].nombre}. Disponible: ${Number(p.rows[0].stock)} ${p.rows[0].unidad}.`);
-                }
-                const f = r.rows[0];
-                lineas.push({
-                    productoId, cantidad, nombre: f.nombre, imagen: f.imagen, unidad: f.unidad,
-                    precio: Number(f.precio), subtotal: Number(f.precio) * cantidad
+    const pedidoId = await transaccion(async (cx) => {
+        const lineas = [];
+        // Orden por id: dos pedidos simultáneos con los mismos productos no se bloquean entre sí.
+        for (const [productoId, cantidad] of [...mapa.entries()].sort((a, b) => a[0] - b[0])) {
+            // Descuenta el stock solo si alcanza (una sola sentencia → sin carreras entre clientes).
+            const r = await cx.query(
+                `UPDATE productos SET stock = stock - $2, actualizado_en = now()
+                 WHERE id = $1 AND stock >= $2
+                 RETURNING nombre, precio, unidad, imagen`,
+                [productoId, cantidad]
+            );
+            if (!r.rows[0]) {
+                const p = await cx.query('SELECT nombre, stock, unidad FROM productos WHERE id = $1', [productoId]);
+                if (!p.rows[0]) throw new ErrorNegocio(400, 'Uno de los productos del carrito ya no está disponible.');
+                throw new ErrorNegocio(409, `No hay suficiente stock de ${p.rows[0].nombre}. Disponible: ${Number(p.rows[0].stock)} ${p.rows[0].unidad}.`);
+            }
+            const f = r.rows[0];
+            lineas.push({
+                productoId, cantidad, nombre: f.nombre, imagen: f.imagen, unidad: f.unidad,
+                precio: Number(f.precio), subtotal: Number(f.precio) * cantidad
+            });
+        }
+        const subtotal = lineas.reduce((s, l) => s + l.subtotal, 0);
+
+        // Cobro a la tarjeta (simulado). Si lo rechazan, se lanza el error y la transacción deshace el stock.
+        if (!efectivo) {
+            const cobro = await cobrar({ ultimos4: tarjeta.ultimos4, monto: subtotal + DOMICILIO });
+            if (!cobro.aprobado) {
+                throw new ErrorNegocio(402, MSJ_PAGO_RECHAZADO, {
+                    detalle: 'No se ha realizado ningún cargo en tu tarjeta. Tu cesta sigue guardada.',
+                    intento: { referencia: cobro.referencia, fecha: new Date().toISOString() }
                 });
             }
-            const subtotal = lineas.reduce((s, l) => s + l.subtotal, 0);
-
-            // Cobro a la tarjeta (simulado). Si lo rechazan, se lanza el error y la transacción deshace el stock.
-            if (!efectivo) {
-                const cobro = await cobrar({ ultimos4: tarjeta.ultimos4, monto: subtotal + DOMICILIO });
-                if (!cobro.aprobado) {
-                    throw new ErrorNegocio(402, MSJ_PAGO_RECHAZADO, {
-                        detalle: 'No se ha realizado ningún cargo en tu tarjeta. Tu cesta sigue guardada.',
-                        intento: { referencia: cobro.referencia, fecha: new Date().toISOString() }
-                    });
-                }
-            }
-            const ins = await cx.query(
-                `INSERT INTO pedidos (cliente_id, subtotal, domicilio, total, metodo_pago, pago_detalle,
-                                      pago_estado, pagado_en, metodo_pago_id,
-                                      dir_alias, dir_nombre, dir_linea, dir_ciudad, dir_telefono)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
-                [req.cliente.id, subtotal, DOMICILIO, subtotal + DOMICILIO, body.metodoPago, detallePago,
-                    efectivo ? 'pendiente' : 'aprobado', efectivo ? null : new Date().toISOString(), efectivo ? null : tarjeta.id,
-                    dir.alias, dir.nombre, dir.linea, dir.ciudad, dir.telefono]
+        }
+        const ins = await cx.query(
+            `INSERT INTO pedidos (cliente_id, subtotal, domicilio, total, metodo_pago, pago_detalle,
+                                  pago_estado, pagado_en, metodo_pago_id,
+                                  dir_alias, dir_nombre, dir_linea, dir_ciudad, dir_telefono)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14) RETURNING id`,
+            [req.cliente.id, subtotal, DOMICILIO, subtotal + DOMICILIO, body.metodoPago, detallePago,
+                efectivo ? 'pendiente' : 'aprobado', efectivo ? null : new Date().toISOString(), efectivo ? null : tarjeta.id,
+                dir.alias, dir.nombre, dir.linea, dir.ciudad, dir.telefono]
+        );
+        const id = ins.rows[0].id;
+        if (!efectivo) await cx.query('UPDATE pedidos SET pago_referencia = $2 WHERE id = $1', [id, referenciaCobro(id)]);
+        for (const l of lineas) {
+            await cx.query(
+                `INSERT INTO pedido_items (pedido_id, producto_id, nombre, imagen, unidad, precio_unitario, cantidad, subtotal)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
+                [id, l.productoId, l.nombre, l.imagen, l.unidad, l.precio, l.cantidad, l.subtotal]
             );
-            const id = ins.rows[0].id;
-            if (!efectivo) await cx.query('UPDATE pedidos SET pago_referencia = $2 WHERE id = $1', [id, referenciaCobro(id)]);
-            for (const l of lineas) {
-                await cx.query(
-                    `INSERT INTO pedido_items (pedido_id, producto_id, nombre, imagen, unidad, precio_unitario, cantidad, subtotal)
-                     VALUES ($1, $2, $3, $4, $5, $6, $7, $8)`,
-                    [id, l.productoId, l.nombre, l.imagen, l.unidad, l.precio, l.cantidad, l.subtotal]
-                );
-            }
-            return id;
-        });
+        }
+        return id;
+    });
 
-        const { rows } = await query('SELECT * FROM pedidos WHERE id = $1', [pedidoId]);
-        res.status(201).json({
-            mensaje: 'Pedido creado correctamente',
-            mensajePago: efectivo ? null : MSJ_PAGO_OK,
-            pedido: aPedido(rows[0], await itemsDe(pedidoId))
-        });
-    } catch (error) {
-        if (error instanceof ErrorNegocio) return responderError(res, error);
-        throw error;
-    }
+    const { rows } = await query('SELECT * FROM pedidos WHERE id = $1', [pedidoId]);
+    res.status(201).json({
+        mensaje: 'Pedido creado correctamente',
+        mensajePago: efectivo ? null : MSJ_PAGO_OK,
+        pedido: aPedido(rows[0], await itemsDe(pedidoId))
+    });
 });
 
 // ---------------------------------------------------------------- HU3: historial
@@ -302,14 +303,10 @@ const listarPedidos = asincrono(async (req, res) => {
         'SELECT * FROM pedidos WHERE cliente_id = $1 ORDER BY creado_en DESC, id DESC',
         [req.cliente.id]
     );
-    const { rows: items } = await query(
-        `SELECT i.* FROM pedido_items i JOIN pedidos p ON p.id = i.pedido_id WHERE p.cliente_id = $1 ORDER BY i.id`,
-        [req.cliente.id]
-    );
-    const pedidos = rows
-        .filter((p) => !filtro || p.estado === filtro)
-        .map((p) => aPedido(p, items.filter((i) => i.pedido_id === p.id)));
-    res.json({ pedidos, total: rows.length });
+    // `total` cuenta todos los pedidos del cliente; los productos se traen solo de los que se muestran.
+    const visibles = rows.filter((p) => !filtro || p.estado === filtro);
+    const items = await itemsDePedidos(visibles.map((p) => p.id));
+    res.json({ pedidos: visibles.map((p) => aPedido(p, items.get(p.id))), total: rows.length });
 });
 
 // ---------------------------------------------------------------- HU1: seguimiento
@@ -327,38 +324,33 @@ const obtenerPedido = asincrono(async (req, res) => {
 const cancelarPedido = asincrono(async (req, res) => {
     const id = idDeUrl(req.params.id);
     if (id === null) return res.status(404).json({ mensaje: MSJ_NO_ENCONTRADO });
-    try {
-        await transaccion(async (cx) => {
-            // Una sola sentencia comprueba dueño + estado y cancela: dos "Cancelar" a la vez no devuelven stock dos veces.
-            const r = await cx.query(
-                `UPDATE pedidos SET estado = 'cancelado', cancelado_en = now(),
-                        devolucion_iniciada = (pago_estado = 'aprobado'),
-                        pago_estado = CASE WHEN pago_estado = 'aprobado' THEN 'devolucion_en_proceso' ELSE 'anulado' END
-                 WHERE id = $1 AND cliente_id = $2 AND estado IN ('recibido', 'preparacion') RETURNING id, pago_estado`,
-                [id, req.cliente.id]
-            );
-            if (!r.rows[0]) {
-                const p = await cx.query('SELECT estado FROM pedidos WHERE id = $1 AND cliente_id = $2', [id, req.cliente.id]);
-                if (!p.rows[0]) throw new ErrorNegocio(404, MSJ_NO_ENCONTRADO);
-                throw new ErrorNegocio(409, p.rows[0].estado === 'cancelado' ? MSJ_YA_CANCELADO : MSJ_NO_CANCELABLE);
+    await transaccion(async (cx) => {
+        // Una sola sentencia comprueba dueño + estado y cancela: dos "Cancelar" a la vez no devuelven stock dos veces.
+        const r = await cx.query(
+            `UPDATE pedidos SET estado = 'cancelado', cancelado_en = now(),
+                    devolucion_iniciada = (pago_estado = 'aprobado'),
+                    pago_estado = CASE WHEN pago_estado = 'aprobado' THEN 'devolucion_en_proceso' ELSE 'anulado' END
+             WHERE id = $1 AND cliente_id = $2 AND estado IN ('recibido', 'preparacion') RETURNING id, pago_estado`,
+            [id, req.cliente.id]
+        );
+        if (!r.rows[0]) {
+            const p = await cx.query('SELECT estado FROM pedidos WHERE id = $1 AND cliente_id = $2', [id, req.cliente.id]);
+            if (!p.rows[0]) throw new ErrorNegocio(404, MSJ_NO_ENCONTRADO);
+            throw new ErrorNegocio(409, p.rows[0].estado === 'cancelado' ? MSJ_YA_CANCELADO : MSJ_NO_CANCELABLE);
+        }
+        // Pagado con tarjeta → devolución en proceso (E4-HU2 esc. 3). En efectivo no se había cobrado nada: "Sin cobro".
+        if (r.rows[0].pago_estado === 'devolucion_en_proceso') {
+            await cx.query('UPDATE pedidos SET devolucion_ref = $2 WHERE id = $1', [id, referenciaDevolucion(id)]);
+        }
+        for (const i of await itemsDe(id, cx.query.bind(cx))) {
+            if (i.producto_id !== null) {
+                await cx.query('UPDATE productos SET stock = stock + $2, actualizado_en = now() WHERE id = $1',
+                    [i.producto_id, Number(i.cantidad)]);
             }
-            // Pagado con tarjeta → devolución en proceso (E4-HU2 esc. 3). En efectivo no se había cobrado nada: "Sin cobro".
-            if (r.rows[0].pago_estado === 'devolucion_en_proceso') {
-                await cx.query('UPDATE pedidos SET devolucion_ref = $2 WHERE id = $1', [id, referenciaDevolucion(id)]);
-            }
-            for (const i of await itemsDe(id, cx.query.bind(cx))) {
-                if (i.producto_id !== null) {
-                    await cx.query('UPDATE productos SET stock = stock + $2, actualizado_en = now() WHERE id = $1',
-                        [i.producto_id, Number(i.cantidad)]);
-                }
-            }
-        });
-        const { rows } = await query('SELECT * FROM pedidos WHERE id = $1', [id]);
-        res.json({ mensaje: 'Pedido cancelado correctamente', pedido: aPedido(rows[0], await itemsDe(id)) });
-    } catch (error) {
-        if (error instanceof ErrorNegocio) return responderError(res, error);
-        throw error;
-    }
+        }
+    });
+    const { rows } = await query('SELECT * FROM pedidos WHERE id = $1', [id]);
+    res.json({ mensaje: 'Pedido cancelado correctamente', pedido: aPedido(rows[0], await itemsDe(id)) });
 });
 
 // ---------------------------------------------------------------- avanzar estado (provisional, para la demo)
@@ -407,13 +399,8 @@ const avanzarEstado = async (id, { repartidor } = {}) => {
 const avanzarEstadoHttp = asincrono(async (req, res) => {
     const id = idDeUrl(req.params.id);
     if (id === null) return res.status(404).json({ mensaje: MSJ_NO_ENCONTRADO });
-    try {
-        const rep = req.body && typeof req.body.repartidor === 'object' ? req.body.repartidor : undefined;
-        res.json({ mensaje: 'Estado actualizado', pedido: await avanzarEstado(id, { repartidor: rep }) });
-    } catch (error) {
-        if (error instanceof ErrorNegocio) return responderError(res, error);
-        throw error;
-    }
+    const rep = req.body && typeof req.body.repartidor === 'object' ? req.body.repartidor : undefined;
+    res.json({ mensaje: 'Estado actualizado', pedido: await avanzarEstado(id, { repartidor: rep }) });
 });
 
 // ---------------------------------------------------------------- reintegro (provisional, para la demo)
@@ -437,12 +424,7 @@ const completarDevolucion = async (id) => {
 const completarDevolucionHttp = asincrono(async (req, res) => {
     const id = idDeUrl(req.params.id);
     if (id === null) return res.status(404).json({ mensaje: MSJ_NO_ENCONTRADO });
-    try {
-        res.json({ mensaje: 'Devolución completada', pedido: await completarDevolucion(id) });
-    } catch (error) {
-        if (error instanceof ErrorNegocio) return responderError(res, error);
-        throw error;
-    }
+    res.json({ mensaje: 'Devolución completada', pedido: await completarDevolucion(id) });
 });
 
 // ---------------------------------------------------------------- Épica 5: asignar un pedido a un domiciliario
@@ -454,40 +436,35 @@ const asignarDomiciliarioHttp = asincrono(async (req, res) => {
     const domiciliarioId = idDeUrl(req.body && req.body.domiciliarioId);
     if (id === null) return res.status(404).json({ mensaje: MSJ_NO_ENCONTRADO });
     if (domiciliarioId === null) return res.status(400).json({ mensaje: 'Indica el domiciliario que recibirá el pedido.' });
-    try {
-        const dom = await query('SELECT id, nombre FROM domiciliarios WHERE id = $1', [domiciliarioId]);
-        if (!dom.rows[0]) throw new ErrorNegocio(404, 'Domiciliario no encontrado.');
-        let entrega = new Date(Date.now() + 60 * 60000).toISOString();
-        if (req.body && req.body.entregaEstimada) {
-            const fecha = new Date(req.body.entregaEstimada);
-            if (Number.isNaN(fecha.getTime())) throw new ErrorNegocio(400, 'La hora estimada de entrega no es válida.');
-            entrega = fecha.toISOString();
-        }
-        const r = await query(
-            `UPDATE pedidos SET
-                domiciliario_id = $2,
-                entrega_estimada = $3,
-                asignado_en = now(),
-                estado = CASE WHEN estado = 'recibido' THEN 'preparacion' ELSE estado END,
-                preparacion_en = CASE WHEN estado = 'recibido' THEN now() ELSE preparacion_en END
-             WHERE id = $1 AND estado IN ('recibido', 'preparacion')
-             RETURNING id`,
-            [id, domiciliarioId, entrega]
-        );
-        if (!r.rows[0]) {
-            const p = await query('SELECT id, estado FROM pedidos WHERE id = $1', [id]);
-            if (!p.rows[0]) throw new ErrorNegocio(404, MSJ_NO_ENCONTRADO);
-            throw new ErrorNegocio(409, 'Este pedido ya no se puede asignar.');
-        }
-        const { rows } = await query('SELECT * FROM pedidos WHERE id = $1', [id]);
-        res.json({
-            mensaje: 'Pedido asignado correctamente',
-            pedido: aPedido(rows[0], await itemsDe(id))
-        });
-    } catch (error) {
-        if (error instanceof ErrorNegocio) return responderError(res, error);
-        throw error;
+    const dom = await query('SELECT id, nombre FROM domiciliarios WHERE id = $1', [domiciliarioId]);
+    if (!dom.rows[0]) throw new ErrorNegocio(404, 'Domiciliario no encontrado.');
+    let entrega = new Date(Date.now() + 60 * 60000).toISOString();
+    if (req.body && req.body.entregaEstimada) {
+        const fecha = new Date(req.body.entregaEstimada);
+        if (Number.isNaN(fecha.getTime())) throw new ErrorNegocio(400, 'La hora estimada de entrega no es válida.');
+        entrega = fecha.toISOString();
     }
+    const r = await query(
+        `UPDATE pedidos SET
+            domiciliario_id = $2,
+            entrega_estimada = $3,
+            asignado_en = now(),
+            estado = CASE WHEN estado = 'recibido' THEN 'preparacion' ELSE estado END,
+            preparacion_en = CASE WHEN estado = 'recibido' THEN now() ELSE preparacion_en END
+         WHERE id = $1 AND estado IN ('recibido', 'preparacion')
+         RETURNING id`,
+        [id, domiciliarioId, entrega]
+    );
+    if (!r.rows[0]) {
+        const p = await query('SELECT id, estado FROM pedidos WHERE id = $1', [id]);
+        if (!p.rows[0]) throw new ErrorNegocio(404, MSJ_NO_ENCONTRADO);
+        throw new ErrorNegocio(409, 'Este pedido ya no se puede asignar.');
+    }
+    const { rows } = await query('SELECT * FROM pedidos WHERE id = $1', [id]);
+    res.json({
+        mensaje: 'Pedido asignado correctamente',
+        pedido: aPedido(rows[0], await itemsDe(id))
+    });
 });
 
 module.exports = {
@@ -495,5 +472,5 @@ module.exports = {
     crearPedido, listarPedidos, obtenerPedido, cancelarPedido, avanzarEstadoHttp,
     completarDevolucionHttp, asignarDomiciliarioHttp,
     avanzarEstado, completarDevolucion, ErrorNegocio, numeroPedido, DOMICILIO,
-    serializarPedido: aPedido, itemsDe, MSJ_NO_ENCONTRADO
+    serializarPedido: aPedido, itemsDe, itemsDePedidos, MSJ_NO_ENCONTRADO
 };

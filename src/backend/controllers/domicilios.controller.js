@@ -4,7 +4,7 @@
 const { query, transaccion } = require('../lib/db');
 const { asincrono, idDeUrl } = require('../lib/util');
 const { idDeToken } = require('../lib/tokens');
-const { serializarPedido, itemsDe, ErrorNegocio, MSJ_NO_ENCONTRADO } = require('./pedidos.controller');
+const { serializarPedido, itemsDe, itemsDePedidos, ErrorNegocio, MSJ_NO_ENCONTRADO } = require('./pedidos.controller');
 
 const MSJ_SIN_SESION = 'Inicia sesión para continuar.';
 const MSJ_INICIADO = 'Estado actualizado correctamente';
@@ -15,7 +15,6 @@ const MSJ_YA_ENTREGADO = 'Este pedido ya fue entregado.';
 const MSJ_NO_LISTO = 'Este pedido todavía no está listo para iniciar la entrega.';
 const MSJ_SIN_DESPACHO = 'El despachador aún no ha confirmado el despacho de este pedido.';
 
-const responderError = (res, error) => res.status(error.status).json({ mensaje: error.mensaje });
 
 const diaBogota = (fecha) => new Intl.DateTimeFormat('en-CA', {
     timeZone: 'America/Bogota', year: 'numeric', month: '2-digit', day: '2-digit'
@@ -33,12 +32,18 @@ const requiereDomiciliario = asincrono(async (req, res, next) => {
     next();
 });
 
-const filasAsignadas = async (domiciliarioId, pedidoId = null) => {
+// soloRecientes: lo vigente y lo cerrado en las últimas 24 h (cubre "hoy" en Bogotá). Así la vista de activos,
+// que se consulta cada pocos segundos, no recorre todo el historial del domiciliario.
+const filasAsignadas = async (domiciliarioId, pedidoId = null, soloRecientes = false) => {
     const params = [domiciliarioId];
     let filtro = '';
     if (pedidoId !== null) {
         params.push(pedidoId);
         filtro = ' AND p.id = $2';
+    }
+    if (soloRecientes) {
+        filtro += ` AND (p.estado IN ('preparacion', 'en_camino')
+                         OR COALESCE(p.entregado_en, p.cancelado_en) > now() - interval '1 day')`;
     }
     const { rows } = await query(
         `SELECT p.*, c.nombre AS cliente_nombre, c.telefono AS cliente_telefono, c.foto AS cliente_foto
@@ -71,18 +76,18 @@ const porHoraEstimada = (a, b) => {
 
 // GET /api/domicilios/pedidos?vista=activos|historial
 const listarAsignados = asincrono(async (req, res) => {
-    const filas = await filasAsignadas(req.domiciliario.id);
-    const pedidos = [];
-    for (const fila of filas) pedidos.push(await pedidoCompleto(fila));
-    const hoy = diaBogota();
     const vista = req.query.vista === 'historial' ? 'historial' : 'activos';
-    const visibles = pedidos.filter((p) => {
+    const filas = await filasAsignadas(req.domiciliario.id, null, vista === 'activos');
+    const hoy = diaBogota();
+    const visibles = filas.filter((p) => {
         if (vista === 'historial') return p.estado === 'entregado' || p.estado === 'cancelado';
         if (p.estado === 'preparacion' || p.estado === 'en_camino') return true;
-        return p.estado === 'cancelado' && diaBogota(p.canceladoEn) === hoy;
+        return p.estado === 'cancelado' && diaBogota(p.cancelado_en) === hoy;
     });
-    visibles.sort(porHoraEstimada);
-    res.json({ pedidos: visibles, resumen: resumenDe(pedidos), total: visibles.length });
+    // Productos solo de los pedidos que se muestran, en una sola consulta.
+    const items = await itemsDePedidos(visibles.map((p) => p.id));
+    const pedidos = visibles.map((p) => serializarPedido(p, items.get(p.id))).sort(porHoraEstimada);
+    res.json({ pedidos, resumen: resumenDe(filas.map((p) => serializarPedido(p))), total: pedidos.length });
 });
 
 // GET /api/domicilios/pedidos/:id
@@ -107,25 +112,20 @@ const iniciarEntrega = asincrono(async (req, res) => {
     const id = idDeUrl(req.params.id);
     if (id === null) return res.status(404).json({ mensaje: MSJ_NO_ENCONTRADO });
     const dom = req.domiciliario;
-    try {
-        const r = await query(
-            `UPDATE pedidos SET estado = 'en_camino', en_camino_en = now(),
-                repartidor_nombre = $3, repartidor_vehiculo = $4, repartidor_telefono = $5
-             WHERE id = $1 AND domiciliario_id = $2 AND estado = 'preparacion' AND despachado_en IS NOT NULL
-             RETURNING id`,
-            [id, dom.id, dom.nombre, dom.vehiculo, dom.telefono]
-        );
-        if (!r.rows[0]) {
-            const estado = await motivoDeRechazo(id, dom.id);
-            if (estado === 'en_camino') throw new ErrorNegocio(409, 'La entrega ya fue iniciada.');
-            throw new ErrorNegocio(409, estado === 'preparacion' ? MSJ_SIN_DESPACHO : MSJ_NO_LISTO);
-        }
-        const filas = await filasAsignadas(dom.id, id);
-        res.json({ mensaje: MSJ_INICIADO, pedido: await pedidoCompleto(filas[0]) });
-    } catch (error) {
-        if (error instanceof ErrorNegocio) return responderError(res, error);
-        throw error;
+    const r = await query(
+        `UPDATE pedidos SET estado = 'en_camino', en_camino_en = now(),
+            repartidor_nombre = $3, repartidor_vehiculo = $4, repartidor_telefono = $5
+         WHERE id = $1 AND domiciliario_id = $2 AND estado = 'preparacion' AND despachado_en IS NOT NULL
+         RETURNING id`,
+        [id, dom.id, dom.nombre, dom.vehiculo, dom.telefono]
+    );
+    if (!r.rows[0]) {
+        const estado = await motivoDeRechazo(id, dom.id);
+        if (estado === 'en_camino') throw new ErrorNegocio(409, 'La entrega ya fue iniciada.');
+        throw new ErrorNegocio(409, estado === 'preparacion' ? MSJ_SIN_DESPACHO : MSJ_NO_LISTO);
     }
+    const filas = await filasAsignadas(dom.id, id);
+    res.json({ mensaje: MSJ_INICIADO, pedido: await pedidoCompleto(filas[0]) });
 });
 
 // POST /api/domicilios/pedidos/:id/confirmar — solo desde "en_camino".
@@ -134,32 +134,27 @@ const confirmarEntrega = asincrono(async (req, res) => {
     const id = idDeUrl(req.params.id);
     if (id === null) return res.status(404).json({ mensaje: MSJ_NO_ENCONTRADO });
     const dom = req.domiciliario;
-    try {
-        const actualizado = await transaccion(async (cx) => {
-            const r = await cx.query(
-                `UPDATE pedidos SET
-                    estado = 'entregado',
-                    entregado_en = now(),
-                    pago_estado = CASE WHEN metodo_pago = 'efectivo' AND pago_estado = 'pendiente' THEN 'aprobado' ELSE pago_estado END,
-                    pagado_en = CASE WHEN metodo_pago = 'efectivo' AND pago_estado = 'pendiente' THEN now() ELSE pagado_en END,
-                    pago_referencia = CASE WHEN metodo_pago = 'efectivo' AND pago_estado = 'pendiente' THEN $3 ELSE pago_referencia END,
-                    pago_detalle = CASE WHEN metodo_pago = 'efectivo' AND pago_estado = 'pendiente' THEN 'Efectivo recibido' ELSE pago_detalle END
-                 WHERE id = $1 AND domiciliario_id = $2 AND estado = 'en_camino'
-                 RETURNING id`,
-                [id, dom.id, `TX-${1000 + id}`]
-            );
-            return r.rows[0] || null;
-        });
-        if (!actualizado) {
-            const estado = await motivoDeRechazo(id, dom.id);
-            throw new ErrorNegocio(409, estado === 'preparacion' || estado === 'recibido' ? MSJ_PRIMERO_INICIAR : MSJ_NO_LISTO);
-        }
-        const filas = await filasAsignadas(dom.id, id);
-        res.json({ mensaje: MSJ_ENTREGADO, pedido: await pedidoCompleto(filas[0]) });
-    } catch (error) {
-        if (error instanceof ErrorNegocio) return responderError(res, error);
-        throw error;
+    const actualizado = await transaccion(async (cx) => {
+        const r = await cx.query(
+            `UPDATE pedidos SET
+                estado = 'entregado',
+                entregado_en = now(),
+                pago_estado = CASE WHEN metodo_pago = 'efectivo' AND pago_estado = 'pendiente' THEN 'aprobado' ELSE pago_estado END,
+                pagado_en = CASE WHEN metodo_pago = 'efectivo' AND pago_estado = 'pendiente' THEN now() ELSE pagado_en END,
+                pago_referencia = CASE WHEN metodo_pago = 'efectivo' AND pago_estado = 'pendiente' THEN $3 ELSE pago_referencia END,
+                pago_detalle = CASE WHEN metodo_pago = 'efectivo' AND pago_estado = 'pendiente' THEN 'Efectivo recibido' ELSE pago_detalle END
+             WHERE id = $1 AND domiciliario_id = $2 AND estado = 'en_camino'
+             RETURNING id`,
+            [id, dom.id, `TX-${1000 + id}`]
+        );
+        return r.rows[0] || null;
+    });
+    if (!actualizado) {
+        const estado = await motivoDeRechazo(id, dom.id);
+        throw new ErrorNegocio(409, estado === 'preparacion' || estado === 'recibido' ? MSJ_PRIMERO_INICIAR : MSJ_NO_LISTO);
     }
+    const filas = await filasAsignadas(dom.id, id);
+    res.json({ mensaje: MSJ_ENTREGADO, pedido: await pedidoCompleto(filas[0]) });
 });
 
 const perfil = asincrono(async (req, res) => {

@@ -9,4 +9,10 @@ const asincrono = (fn) => (req, res, next) => Promise.resolve(fn(req, res, next)
 // Id numérico de la URL, o null si no es un entero positivo (evita errores de SQL con "abc").
 const idDeUrl = (valor) => (/^[0-9]{1,9}$/.test(String(valor)) ? Number(valor) : null);
 
-module.exports = { esTexto, esNumero, asincrono, idDeUrl };
+// Error "esperado" (400, 404, 409...): el manejador de errores de app.js lo responde tal cual;
+// si ocurre dentro de una transacción, la deshace.
+class ErrorNegocio extends Error {
+    constructor(status, mensaje, extra = {}) { super(mensaje); this.status = status; this.mensaje = mensaje; this.extra = extra; }
+}
+
+module.exports = { esTexto, esNumero, asincrono, idDeUrl, ErrorNegocio };

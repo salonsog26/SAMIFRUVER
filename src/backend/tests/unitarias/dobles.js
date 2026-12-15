@@ -58,9 +58,13 @@ export function respuestaSimulada() {
 export const filas = (...rows) => ({ rows, rowCount: rows.length });
 
 // Ejecuta un controlador envuelto en asincrono(): si falla, el error llega a next().
+// Un ErrorNegocio se responde igual que el manejador de errores de app.js; cualquier otro se relanza.
+const { ErrorNegocio } = require('../../lib/util');
 export async function ejecutar(controlador, req, res) {
     const next = vi.fn();
     await controlador(req, res, next);
-    if (next.mock.calls.length) throw next.mock.calls[0][0];
+    const error = next.mock.calls.length ? next.mock.calls[0][0] : null;
+    if (error instanceof ErrorNegocio) return res.status(error.status).json({ mensaje: error.mensaje, ...error.extra });
+    if (error) throw error;
     return res;
 }

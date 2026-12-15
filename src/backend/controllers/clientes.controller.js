@@ -1,14 +1,12 @@
 // src/backend/controllers/clientes.controller.js — clientes (Épica 2)
 const { query, esDuplicado } = require('../lib/db');
-const { esTexto, asincrono, idDeUrl } = require('../lib/util');
+const { asincrono, idDeUrl } = require('../lib/util');
 const { validarCamposCliente, limpiarEspacios } = require('../lib/validaciones');
 const passwords = require('../lib/passwords');
-const { firmar } = require('../lib/tokens');
 
 const MSJ_YA_EXISTE = 'El usuario ya existe';
 const MSJ_CORREO_AJENO = 'El correo le pertenece a otro cliente ya existe';
 const MSJ_DOCUMENTO_AJENO = 'El documento le pertenece a otro cliente ya existe';
-const MSJ_INCORRECTO = 'La información de inicio de sesión que ingresaste es incorrecta.';
 
 const COLUMNAS_PUBLICAS = 'id, nombre, correo, telefono, documento, direccion, ciudad';
 
@@ -55,23 +53,6 @@ const registrarCliente = asincrono(async (req, res) => {
         if (esDuplicado(error)) return res.status(409).json({ mensaje: MSJ_YA_EXISTE, errores: { correo: MSJ_YA_EXISTE } });
         throw error;
     }
-});
-
-// POST /api/clientes/login (E2-HU2)
-const loginCliente = asincrono(async (req, res) => {
-    const body = req.body || {};
-    const correo = esTexto(body.correo) ? body.correo.trim().toLowerCase() : '';
-    // La contraseña se compara exactamente como llega: sin trim ni normalización.
-    const password = esTexto(body.password) ? body.password : '';
-
-    let cliente = null;
-    if (correo && password) {
-        const { rows } = await query(`SELECT ${COLUMNAS_PUBLICAS}, password_hash FROM clientes WHERE LOWER(correo) = $1`, [correo]);
-        if (rows[0] && (await passwords.verificar(password, rows[0].password_hash))) cliente = rows[0];
-    }
-    if (!cliente) return res.status(401).json({ mensaje: MSJ_INCORRECTO });
-
-    res.json({ mensaje: 'Inicio de sesión exitoso', token: firmar('cliente', cliente.id), cliente: publico(cliente) });
 });
 
 // GET /api/clientes/:id
@@ -137,4 +118,4 @@ const actualizarCliente = asincrono(async (req, res) => {
     }
 });
 
-module.exports = { registrarCliente, loginCliente, obtenerCliente, actualizarCliente };
+module.exports = { registrarCliente, obtenerCliente, actualizarCliente };

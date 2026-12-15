@@ -62,6 +62,17 @@ describe('E5-HU2 Consultar pedidos asignados', () => {
         expect(r.body.resumen.porRecoger).toBe(1);
     });
 
+    it('activos deja fuera las entregas viejas; el historial las muestra con sus productos', async () => {
+        const id = await crearAsignado();
+        env.ejecutar(`UPDATE pedidos SET estado = 'entregado', entregado_en = now() - interval '3 days' WHERE id = ${id}`);
+        const activos = await env.api.get('/api/domicilios/pedidos').set(comoDom(1));
+        expect(activos.body.total).toBe(0);
+        expect(activos.body.resumen.entregadosHoy).toBe(0);
+        const historial = await env.api.get('/api/domicilios/pedidos?vista=historial').set(comoDom(1));
+        expect(historial.body.pedidos.map((p) => p.id)).toEqual([id]);
+        expect(historial.body.pedidos[0].items).toHaveLength(1);
+    });
+
     it('ordena por hora estimada de entrega', async () => {
         const lejos = await crearAsignado({ entregaEstimada: new Date(Date.now() + 90 * 60000).toISOString() });
         const cerca = await crearAsignado({ entregaEstimada: new Date(Date.now() + 30 * 60000).toISOString() });

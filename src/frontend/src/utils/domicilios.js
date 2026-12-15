@@ -1,21 +1,6 @@
 // src/utils/domicilios.js — Épica 5: llamadas a la API del portal del domiciliario
 // El domiciliario se identifica con el token de su sesión. El backend solo devuelve los pedidos asignados a él.
-import { API_URL } from './config';
-import { cabeceraSesion } from './auth';
-
-const cabeceras = (extra = {}) => ({ 'Content-Type': 'application/json', ...cabeceraSesion(), ...extra });
-
-// Devuelve { ok, status, data, red? } sin lanzar errores: las pantallas deciden qué mensaje mostrar.
-async function pedir(ruta, opciones = {}) {
-    try {
-        const respuesta = await fetch(`${API_URL}${ruta}`, { ...opciones, headers: cabeceras(opciones.headers) });
-        let data = {};
-        try { data = await respuesta.json(); } catch (e) { /* respuesta sin cuerpo */ }
-        return { ok: respuesta.ok, status: respuesta.status, data };
-    } catch (error) {
-        return { ok: false, status: 0, red: true, data: {}, mensaje: 'No se pudo conectar con el servidor. Intenta de nuevo.' };
-    }
-}
+import { pedir } from './pedidos';
 
 export const listarPedidosDomiciliario = (vista = 'activos') => pedir(`/api/domicilios/pedidos?vista=${vista}`);
 export const obtenerPedidoDomiciliario = (id) => pedir(`/api/domicilios/pedidos/${id}`);

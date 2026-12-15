@@ -1,6 +1,8 @@
 import React, { useRef, useState } from 'react';
 import '../../styles/variables.css';
 
+const LADO_MAX = 600; // px del lado mayor de la foto guardada
+
 function ProductForm({ modoEdicion = false, datosIniciales = {}, errores = {}, onSubmit, onCancel }) {
     const formRef = useRef(null);
     const [previewImagen, setPreviewImagen] = useState(datosIniciales.imagen || null);
@@ -52,7 +54,23 @@ function ProductForm({ modoEdicion = false, datosIniciales = {}, errores = {}, o
             setErrorImagen('');
             setPreviewImagen(urlTemporal);
 
-            // Convierte el archivo a base64 para enviarlo como texto al backend
+            // La foto viaja en cada listado y en cada pedido: se reduce a 600 px en WebP (de ~2 MB a decenas de KB).
+            const escala = Math.min(1, LADO_MAX / Math.max(img.naturalWidth, img.naturalHeight));
+            const lienzo = document.createElement('canvas');
+            lienzo.width = Math.round(img.naturalWidth * escala);
+            lienzo.height = Math.round(img.naturalHeight * escala);
+            const ctx = lienzo.getContext && lienzo.getContext('2d');
+            if (ctx) {
+                ctx.drawImage(img, 0, 0, lienzo.width, lienzo.height);
+                let reducida = lienzo.toDataURL('image/webp', 0.8);
+                // Safari no exporta WebP (devuelve PNG, más pesado): ahí se usa JPEG.
+                if (!reducida.startsWith('data:image/webp')) reducida = lienzo.toDataURL('image/jpeg', 0.85);
+                imagenRef.current = reducida;
+                setImagenBase64(reducida);
+                return;
+            }
+
+            // Sin canvas disponible: se envía el archivo tal cual, en base64
             const lector = new FileReader();
             lector.onload = () => {
                 imagenRef.current = lector.result;

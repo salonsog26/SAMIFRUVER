@@ -1,6 +1,7 @@
 // src/backend/app.js — configuración de Express (sin abrir el puerto, para poder probarla con supertest)
 const express = require('express');
 const { query } = require('./lib/db');
+const { ErrorNegocio } = require('./lib/util');
 const cors = require('cors');
 const productosRoutes = require('./routes/productos.routes');
 const authRoutes = require('./routes/auth.routes');
@@ -62,8 +63,9 @@ app.get('/api/health', async (req, res) => {
     }
 });
 
-// JSON mal formado u otros errores: respuesta 400/500 en JSON, sin filtrar detalles.
+// Errores de negocio, JSON mal formado u otros: respuesta en JSON, sin filtrar detalles internos.
 app.use((err, req, res, next) => {
+    if (err instanceof ErrorNegocio) return res.status(err.status).json({ mensaje: err.mensaje, ...err.extra });
     if (err && err.type === 'entity.parse.failed') return res.status(400).json({ mensaje: 'JSON inválido.' });
     if (err && err.type === 'entity.too.large') return res.status(413).json({ mensaje: 'La imagen es demasiado grande.' });
     console.error(err);

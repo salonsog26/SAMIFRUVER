@@ -77,4 +77,4 @@ const login = asincrono(async (req, res) => {
     res.status(401).json({ success: false, mensaje: MSJ_INCORRECTO });
 });
 
-module.exports = { login, loginAdmin: login };
+module.exports = { login };
