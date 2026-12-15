@@ -1,7 +1,7 @@
 // Pruebas de la gestión de despacho (Épica 6: E6-HU1, E6-HU2, E6-HU3, E6-HU4) e integración con la Épica 5.
 // Base en memoria con el esquema real del proyecto (ver helpers.js).
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
-import { prepararEntorno, tarjetaGuardada } from './helpers.js';
+import { prepararEntorno, tarjetaGuardada, sesion } from './helpers.js';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const db = require('../lib/db');
@@ -10,9 +10,9 @@ let env;
 beforeEach(() => { env = prepararEntorno(); });
 afterEach(() => { vi.restoreAllMocks(); return env.limpiar(); });
 
-const comoCliente = (id) => ({ 'X-Cliente-Id': String(id) });
-const comoDom = (id) => ({ 'X-Domiciliario-Id': String(id) });
-const DESP = { 'X-Despachador-Id': '1' };
+const comoCliente = (id) => sesion('cliente', id);
+const comoDom = (id) => sesion('domiciliario', id);
+const DESP = sesion('despachador', 1);
 const DIRECCION = { alias: 'Casa', nombre: 'Ana Pérez', linea: 'Carrera 15 # 63-42, apto. 302', ciudad: 'Bogotá', telefono: '310 555 0182' };
 
 async function crearPedido(cliente = 1) {
@@ -56,7 +56,7 @@ describe('Seguridad del módulo de despacho', () => {
     });
 
     it('un id de despachador inexistente → 401', async () => {
-        expect((await env.api.get('/api/despacho/pedidos').set({ 'X-Despachador-Id': '99' })).status).toBe(401);
+        expect((await env.api.get('/api/despacho/pedidos').set(sesion('despachador', 99))).status).toBe(401);
     });
 
     it('el login reconoce al despachador con su rol', async () => {

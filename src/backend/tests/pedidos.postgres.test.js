@@ -16,7 +16,8 @@ const ESQUEMA = fs.readFileSync(path.join(path.dirname(fileURLToPath(import.meta
 
 describe.skipIf(!URL_BD)('Pedidos sobre PostgreSQL real (transacciones)', () => {
     let pool, api, db;
-    const como = (id) => ({ 'X-Cliente-Id': String(id) });
+    const { firmar } = require('../lib/tokens');
+    const como = (id) => ({ Authorization: `Bearer ${firmar('cliente', id)}` });
     const stock = async (id) => Number((await pool.query('SELECT stock FROM productos WHERE id = $1', [id])).rows[0].stock);
     const direccion = { alias: 'Casa', nombre: 'Ana', linea: 'Calle 95 # 15-42', ciudad: 'Bogotá', telefono: '3105550182' };
 

@@ -7,7 +7,7 @@ const {
 
 const router = express.Router();
 
-// Todas las rutas exigen un despachador identificado (cabecera X-Despachador-Id).
+// Todas las rutas exigen un despachador identificado (token de sesión).
 router.use(requiereDespachador);
 router.get('/perfil', perfil);
 router.get('/domiciliarios', listarDomiciliarios);

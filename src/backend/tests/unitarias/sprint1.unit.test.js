@@ -177,7 +177,7 @@ describe('E1-HU4 Login de administrador', () => {
         expect(res.json).toHaveBeenCalledWith({
             success: true,
             mensaje: 'Autenticación exitosa',
-            token: 'mock-token-samifruber-12345',
+            token: expect.stringMatching(/^admin\./),
             usuario: { correo: 'admin@samifruver.com', nombre: 'Administrador', rol: 'admin' }
         });
     });

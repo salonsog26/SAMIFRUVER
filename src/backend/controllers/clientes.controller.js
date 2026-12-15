@@ -3,6 +3,7 @@ const { query, esDuplicado } = require('../lib/db');
 const { esTexto, asincrono, idDeUrl } = require('../lib/util');
 const { validarCamposCliente, limpiarEspacios } = require('../lib/validaciones');
 const passwords = require('../lib/passwords');
+const { firmar } = require('../lib/tokens');
 
 const MSJ_YA_EXISTE = 'El usuario ya existe';
 const MSJ_CORREO_AJENO = 'El correo le pertenece a otro cliente ya existe';
@@ -70,12 +71,12 @@ const loginCliente = asincrono(async (req, res) => {
     }
     if (!cliente) return res.status(401).json({ mensaje: MSJ_INCORRECTO });
 
-    res.json({ mensaje: 'Inicio de sesión exitoso', token: 'mock-token-cliente-' + cliente.id, cliente: publico(cliente) });
+    res.json({ mensaje: 'Inicio de sesión exitoso', token: firmar('cliente', cliente.id), cliente: publico(cliente) });
 });
 
 // GET /api/clientes/:id
 const obtenerCliente = asincrono(async (req, res) => {
-    const cliente = await buscarPorId(idDeUrl(req.params.id));
+    const cliente = idDeUrl(req.params.id) === req.cliente.id ? await buscarPorId(req.cliente.id) : null;
     if (!cliente) return res.status(404).json({ mensaje: 'Cliente no encontrado' });
     res.json({ cliente: publico(cliente) });
 });
@@ -83,7 +84,7 @@ const obtenerCliente = asincrono(async (req, res) => {
 // PUT /api/clientes/:id (E2-HU3) — edita nombre, correo, teléfono, documento, dirección y ciudad.
 const actualizarCliente = asincrono(async (req, res) => {
     const body = req.body || {};
-    const id = idDeUrl(req.params.id);
+    const id = idDeUrl(req.params.id) === req.cliente.id ? req.cliente.id : null;
     const fila = await buscarPorId(id);
     if (!fila) return res.status(404).json({ mensaje: 'Cliente no encontrado' });
 

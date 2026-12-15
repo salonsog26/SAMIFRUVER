@@ -1,6 +1,6 @@
 // src/utils/pedidos.js — Épica 3: formato, estados y llamadas a la API de pedidos
 import { API_URL } from './config';
-import { obtenerSesion } from './auth';
+import { cabeceraSesion } from './auth';
 
 export const DOMICILIO = 5000;   // mismo valor que el backend (se usa solo para mostrar el resumen del carrito)
 
@@ -61,11 +61,7 @@ export const minutosRestantes = (llegada, ahora = Date.now()) => {
 };
 
 // ------------------------------------------------------------ llamadas a la API
-// Mientras la autenticación sea de demostración, el cliente se identifica con la cabecera X-Cliente-Id.
-const cabeceras = (extra = {}) => {
-    const sesion = obtenerSesion();
-    return { 'Content-Type': 'application/json', ...(sesion?.id ? { 'X-Cliente-Id': String(sesion.id) } : {}), ...extra };
-};
+const cabeceras = (extra = {}) => ({ 'Content-Type': 'application/json', ...cabeceraSesion(), ...extra });
 
 // Devuelve { ok, status, data, red? } sin lanzar errores: las pantallas deciden qué mensaje mostrar.
 export async function pedir(ruta, opciones = {}) {

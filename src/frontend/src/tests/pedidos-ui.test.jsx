@@ -107,7 +107,7 @@ describe('E3-HU2 Carrito y creación de pedido', () => {
         await userEvent.click(screen.getByRole('button', { name: /realizar pedido/i }));
         await waitFor(() => expect(rutaActual()).toBe('/pedido-creado/3'));
         const [, opc] = llamadasA(f, 'POST /api/pedidos')[0];
-        expect(opc.headers['X-Cliente-Id']).toBe('1');
+        expect(opc.headers.Authorization).toBe('Bearer t');
         expect(JSON.parse(opc.body).metodoPago).toBe('efectivo');
         expect(leerCarrito()).toEqual([]);
     });

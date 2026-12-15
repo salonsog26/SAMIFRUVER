@@ -52,6 +52,12 @@ export function obtenerToken() {
     return obtenerSesion()?.token || null;
 }
 
+// Cabecera con el token firmado de la sesión; el backend identifica así a cada usuario.
+export function cabeceraSesion() {
+    const token = obtenerToken();
+    return token ? { Authorization: `Bearer ${token}` } : {};
+}
+
 export function cerrarSesion() {
     try {
         localStorage.removeItem(CLAVE_SESION);

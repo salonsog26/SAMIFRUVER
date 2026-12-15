@@ -1,6 +1,6 @@
 // src/backend/controllers/metodos-pago.controller.js — Épica 4, HU3: gestionar métodos de pago (tarjetas guardadas)
 //   GET /api/metodos-pago · POST /api/metodos-pago · DELETE /api/metodos-pago/:id
-// Se identifica al cliente igual que en pedidos (cabecera X-Cliente-Id, ver requiereCliente).
+// Se identifica al cliente igual que en pedidos (token de sesión, ver requiereCliente).
 const { query, transaccion } = require('../lib/db');
 const { asincrono, idDeUrl } = require('../lib/util');
 const { validarTarjeta } = require('../lib/tarjetas');

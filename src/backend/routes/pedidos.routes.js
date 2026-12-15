@@ -12,7 +12,7 @@ router.patch('/:id/estado', requiereAdmin, avanzarEstadoHttp);
 router.post('/:id/asignar', requiereAdmin, asignarDomiciliarioHttp);
 router.patch('/:id/devolucion', requiereAdmin, completarDevolucionHttp);   // E4: confirma el reintegro
 
-// El resto exige un cliente identificado (cabecera X-Cliente-Id).
+// El resto exige un cliente identificado (token de sesión).
 router.use(requiereCliente);
 router.post('/', crearPedido);
 router.get('/', listarPedidos);

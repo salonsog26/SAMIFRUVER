@@ -12,6 +12,7 @@ const AQUI = path.dirname(fileURLToPath(import.meta.url));
 const ESQUEMA = fs.readFileSync(path.join(AQUI, '../../../database/01_schema.sql'), 'utf-8');
 
 const { hashSync } = require('../lib/passwords');
+const { firmar } = require('../lib/tokens');
 const { setPool, cerrar } = require('../lib/db');
 
 export const PRODUCTOS_SEMILLA = [
@@ -29,6 +30,9 @@ export const DOMICILIARIOS_SEMILLA = [
 export const DESPACHADORES_SEMILLA = [
     { id: 1, nombre: 'Laura Gómez', correo: 'despacho@samifruver.com', telefono: '310 555 0110', password: 'despacho123' }
 ];
+// Cabecera de sesión firmada, como la que envía el frontend tras iniciar sesión.
+export const sesion = (rol, id) => ({ Authorization: `Bearer ${firmar(rol, id)}` });
+
 const ADMIN = { nombre: 'Administrador', password: 'admin123', correos: ['admin@samifruver.com', 'admin@samifruber.com'] };
 
 const q = (v) => `'${String(v).replace(/'/g, "''")}'`;
@@ -76,14 +80,14 @@ export const TARJETA_OK = { titular: 'Ana Pérez', numero: '4242 4242 4242 4242'
 export const TARJETA_RECHAZADA = { titular: 'Ana Pérez', numero: '4000 0000 0000 0002', vencimiento: '08/40', cvv: '123' };
 // Guarda una tarjeta del cliente por la API y devuelve su id.
 export async function guardarTarjeta(api, clienteId = 1, tarjeta = TARJETA_OK) {
-    const r = await api.post('/api/metodos-pago').set({ 'X-Cliente-Id': String(clienteId) }).send(tarjeta);
+    const r = await api.post('/api/metodos-pago').set(sesion('cliente', clienteId)).send(tarjeta);
     if (r.status !== 201) throw new Error(`No se pudo guardar la tarjeta de prueba: ${r.status} ${JSON.stringify(r.body)}`);
     return r.body.metodo.id;
 }
 // Id de la primera tarjeta guardada del cliente; si no tiene ninguna, guarda la de prueba.
 // Sirve para crear pedidos con tarjeta (desde la Épica 4 se paga con una tarjeta guardada).
 export async function tarjetaGuardada(api, clienteId = 1) {
-    const r = await api.get('/api/metodos-pago').set({ 'X-Cliente-Id': String(clienteId) });
+    const r = await api.get('/api/metodos-pago').set(sesion('cliente', clienteId));
     const existente = r.body && Array.isArray(r.body.metodos) ? r.body.metodos[0] : null;
     return existente ? existente.id : guardarTarjeta(api, clienteId);
 }

@@ -1,19 +1,11 @@
 // src/utils/despacho.js — Épica 6: llamadas a la API del despachador, textos y formatos de las pantallas.
-// Mientras la autenticación sea de demostración, el despachador se identifica con X-Despachador-Id
-// (igual que el cliente con X-Cliente-Id y el domiciliario con X-Domiciliario-Id).
+// El despachador se identifica con el token de su sesión (igual que el cliente y el domiciliario).
 import { API_URL } from './config';
-import { obtenerSesion } from './auth';
+import { cabeceraSesion } from './auth';
 import { formatoCOP, fechaCorta, fechaLarga } from './pedidos';
 import { hora12 } from './domicilios';
 
-const cabeceras = (extra = {}) => {
-    const sesion = obtenerSesion();
-    return {
-        'Content-Type': 'application/json',
-        ...(sesion?.id ? { 'X-Despachador-Id': String(sesion.id) } : {}),
-        ...extra
-    };
-};
+const cabeceras = (extra = {}) => ({ 'Content-Type': 'application/json', ...cabeceraSesion(), ...extra });
 
 // Devuelve { ok, status, data, red? } sin lanzar errores: las pantallas deciden qué mensaje mostrar.
 async function pedir(ruta, opciones = {}) {

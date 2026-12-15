@@ -1,13 +1,13 @@
 // src/backend/controllers/despacho.controller.js — Épica 6: gestión de despacho (rol DESPACHADOR)
 //   HU1 consultar pedidos pendientes · HU2 asignar domiciliario · HU3 despachar el pedido · HU4 consultar asignados
 //
-// El despachador se identifica con la cabecera X-Despachador-Id (mismo esquema de demostración que
-// X-Cliente-Id y X-Domiciliario-Id). Todas las reglas se validan aquí, no solo en la interfaz.
+// El despachador se identifica con su token de sesión (lib/tokens.js). Todas las reglas se validan aquí, no solo en la interfaz.
 //
 // El despacho es INTERNO: no cambia el estado que ve el cliente. Tras despachar, el pedido sigue en
 // "preparacion" hasta que el domiciliario pulsa "Iniciar entrega" (Épica 5), que lo pasa a "en_camino".
 const { query } = require('../lib/db');
 const { asincrono, idDeUrl } = require('../lib/util');
+const { idDeToken } = require('../lib/tokens');
 const { serializarPedido, itemsDe, ErrorNegocio, MSJ_NO_ENCONTRADO } = require('./pedidos.controller');
 
 const MSJ_SIN_SESION = 'Inicia sesión para continuar.';
@@ -33,7 +33,7 @@ const responderError = (res, error) => res.status(error.status).json({ mensaje: 
 
 // ---------------------------------------------------------------- identificación del despachador
 const requiereDespachador = asincrono(async (req, res, next) => {
-    const id = idDeUrl(req.get('x-despachador-id'));
+    const id = idDeToken(req, 'despachador');
     if (id === null) return res.status(401).json({ mensaje: MSJ_SIN_SESION });
     const { rows } = await query('SELECT id, nombre, correo, telefono, foto FROM despachadores WHERE id = $1', [id]);
     if (!rows[0]) return res.status(401).json({ mensaje: MSJ_SIN_SESION });

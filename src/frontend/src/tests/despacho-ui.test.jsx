@@ -99,7 +99,7 @@ describe('E6-HU1 Consultar pedidos pendientes', () => {
         expect(within(document.querySelector('[data-pedido="SF-1052"]')).getByText('Tarjeta')).toBeInTheDocument();
         expect(screen.getAllByRole('button', { name: 'Asignar domiciliario' })).toHaveLength(2);
         // La cabecera del despachador se envía al backend.
-        expect(f.mock.calls[0][1].headers['X-Despachador-Id']).toBe('1');
+        expect(f.mock.calls[0][1].headers.Authorization).toBe('Bearer t');
     });
 
     it('CA2: sin pedidos pendientes muestra "No hay pedidos pendientes por el momento"', async () => {

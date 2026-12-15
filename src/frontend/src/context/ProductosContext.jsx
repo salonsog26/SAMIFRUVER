@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useEffect, useMemo, useState } from 'react';
 import { API_URL } from '../utils/config';
+import { cabeceraSesion } from '../utils/auth';
 
 
 const ProductosContext = createContext(null);
@@ -84,7 +85,7 @@ export function ProductosProvider({ children }) {
         agregarProducto: async (datos) => {
             const respuesta = await fetch(`${API_URL}/api/productos`, {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...cabeceraSesion() },
                 body: JSON.stringify({
                     nombre: datos.nombre.trim(),
                     precio: Number(datos.precio),
@@ -104,7 +105,7 @@ export function ProductosProvider({ children }) {
         actualizarProducto: async (id, datos) => {
             const respuesta = await fetch(`${API_URL}/api/productos/${id}`, {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...cabeceraSesion() },
                 body: JSON.stringify({
                     nombre: datos.nombre.trim(),
                     precio: Number(datos.precio),
@@ -122,7 +123,7 @@ export function ProductosProvider({ children }) {
         },
 
         eliminarProducto: async (id) => {
-            const respuesta = await fetch(`${API_URL}/api/productos/${id}`, { method: 'DELETE' });
+            const respuesta = await fetch(`${API_URL}/api/productos/${id}`, { method: 'DELETE', headers: cabeceraSesion() });
             if (!respuesta.ok) {
                 const data = await respuesta.json().catch(() => ({}));
                 throw new Error(data.mensaje || 'No se pudo eliminar el producto.');

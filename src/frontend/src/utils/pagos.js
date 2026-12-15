@@ -68,7 +68,7 @@ export const validarTarjeta = ({ titular, numero, vencimiento, cvv }, ahora = ne
     return errores;
 };
 
-// ------------------------------------------------------------ API (misma identificación por X-Cliente-Id que pedidos)
+// ------------------------------------------------------------ API (mismo token de sesión que pedidos)
 export const listarMetodos = () => pedir('/api/metodos-pago');
 export const agregarMetodo = (cuerpo) => pedir('/api/metodos-pago', { method: 'POST', body: JSON.stringify(cuerpo) });
 export const eliminarMetodo = (id) => pedir(`/api/metodos-pago/${id}`, { method: 'DELETE' });

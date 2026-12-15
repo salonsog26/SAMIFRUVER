@@ -1,14 +1,14 @@
 // Pruebas del portal del domiciliario (Épica 5: E5-HU1, E5-HU2, E5-HU3).
 // Base en memoria con el esquema real del proyecto (ver helpers.js).
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { prepararEntorno, tarjetaGuardada } from './helpers.js';
+import { prepararEntorno, tarjetaGuardada, sesion } from './helpers.js';
 
 let env;
 beforeEach(() => { process.env.ADMIN_KEY = 'clave-admin'; env = prepararEntorno(); });
 afterEach(() => { delete process.env.ADMIN_KEY; return env.limpiar(); });
 
-const comoCliente = (id) => ({ 'X-Cliente-Id': String(id) });
-const comoDom = (id) => ({ 'X-Domiciliario-Id': String(id) });
+const comoCliente = (id) => sesion('cliente', id);
+const comoDom = (id) => sesion('domiciliario', id);
 const ADMIN = { 'X-Admin-Key': 'clave-admin' };
 const DIRECCION = { alias: 'Casa', nombre: 'Ana Pérez', linea: 'Carrera 15 # 63-42, apto. 302', ciudad: 'Bogotá', telefono: '310 555 0182' };
 const cuerpoPedido = (extra = {}) => ({
@@ -21,7 +21,7 @@ const cuerpoPedido = (extra = {}) => ({
 // Crea un pedido como cliente y lo asigna al domiciliario indicado (queda en "preparacion").
 // Desde la Épica 6 el domiciliario solo puede iniciar la entrega de un pedido despachado: por defecto
 // el despachador lo marca como preparado y confirma el despacho (despachado: false lo deja sin despachar).
-const COMO_DESPACHADOR = { 'X-Despachador-Id': '1' };
+const COMO_DESPACHADOR = sesion('despachador', 1);
 async function crearAsignado({ cliente = 1, dom = 1, metodoPago = 'tarjeta', entregaEstimada, despachado = true } = {}) {
     const tarjeta = metodoPago === 'tarjeta' ? { metodoPagoId: await tarjetaGuardada(env.api, cliente) } : {};
     const r = await env.api.post('/api/pedidos').set(comoCliente(cliente)).send(cuerpoPedido({ metodoPago, ...tarjeta }));

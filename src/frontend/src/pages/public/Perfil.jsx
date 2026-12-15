@@ -6,7 +6,7 @@ import ContentHeader from '../../components/admin/ContentHeader';
 import AuthInput from '../../components/forms/AuthInput';
 import Alert from '../../components/ui/Alert';
 import Modal from '../../components/ui/Modal';
-import { obtenerSesion, guardarSesion } from '../../utils/auth';
+import { obtenerSesion, guardarSesion, cabeceraSesion } from '../../utils/auth';
 import { API_URL } from '../../utils/config';
 import { validarPerfil, normalizarTexto } from '../../utils/validaciones';
 import '../../styles/variables.css';
@@ -124,7 +124,7 @@ function Perfil() {
     // Carga el perfil actualizado desde el servidor (documento, dirección y ciudad no vienen en la sesión).
     useEffect(() => {
         let cancelado = false;
-        fetch(`${API_URL}/api/clientes/${sesion.id}`)
+        fetch(`${API_URL}/api/clientes/${sesion.id}`, { headers: cabeceraSesion() })
             .then((r) => (r.ok ? r.json() : null))
             .then((data) => {
                 if (cancelado || !data?.cliente) return;
@@ -168,7 +168,7 @@ function Perfil() {
             const cuerpo = Object.fromEntries(CAMPOS.map((c) => [c, limpio(c, datos[c])]));
             const resp = await fetch(`${API_URL}/api/clientes/${sesion.id}`, {
                 method: 'PUT',
-                headers: { 'Content-Type': 'application/json' },
+                headers: { 'Content-Type': 'application/json', ...cabeceraSesion() },
                 body: JSON.stringify(cuerpo)
             });
             const data = await resp.json();

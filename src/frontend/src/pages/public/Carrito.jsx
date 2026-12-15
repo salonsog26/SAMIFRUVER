@@ -7,7 +7,7 @@ import Footer from '../../components/public/Footer';
 import { EstadoVacio, Franja } from '../../components/pedidos/Estados';
 import { useCarrito, cambiarCantidad, eliminarDelCarrito, vaciarCarrito, sincronizarConCatalogo, MSJ_SIN_STOCK } from '../../utils/carrito';
 import { crearPedido, formatoCOP, precioPorUnidad, resumenCantidades, fechaHoraCorta } from '../../utils/pedidos';
-import { obtenerSesion } from '../../utils/auth';
+import { obtenerSesion, cabeceraSesion } from '../../utils/auth';
 import { listarMetodos, MSJ_SIN_TARJETA } from '../../utils/pagos';
 import { API_URL } from '../../utils/config';
 import { resolverImagen, alFallarImagen } from '../../utils/imagenes';
@@ -71,7 +71,7 @@ function Carrito() {
                 if (quitados.length) setAviso({ tipo: 'info', texto: `Quitamos de tu carrito lo que ya no está disponible: ${quitados.join(', ')}.` });
             })
             .catch(() => { /* sin conexión: se usa lo guardado */ });
-        fetch(`${API_URL}/api/clientes/${sesion.id}`)
+        fetch(`${API_URL}/api/clientes/${sesion.id}`, { headers: cabeceraSesion() })
             .then((r) => (r.ok ? r.json() : null))
             .then((data) => {
                 if (cancelado) return;

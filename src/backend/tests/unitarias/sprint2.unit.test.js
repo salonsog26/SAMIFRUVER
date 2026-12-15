@@ -98,7 +98,7 @@ describe('E1/E2/E5/E6 Login unificado (auth.controller.login)', () => {
 
         expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
             success: true,
-            token: 'mock-token-cliente-1',
+            token: expect.stringMatching(/^cliente\.1\./),
             usuario: expect.objectContaining({ rol: 'cliente', correo: 'ana@correo.com' })
         }));
         const usuario = res.json.mock.calls[0][0].usuario;
@@ -118,7 +118,7 @@ describe('E1/E2/E5/E6 Login unificado (auth.controller.login)', () => {
         await ejecutar(entorno.controlador.login, { body: { correo: 'dom@c.com', password: 'domicilio123' } }, res);
 
         expect(res.json.mock.calls[0][0].usuario.rol).toBe('domiciliario');
-        expect(res.json.mock.calls[0][0].token).toBe('mock-token-domiciliario-7');
+        expect(res.json.mock.calls[0][0].token).toMatch(/^domiciliario\.7\./);
     });
 
     it('E6_HU_PU001 · despachador correcto → 200 con rol "despachador"', async () => {
@@ -134,7 +134,7 @@ describe('E1/E2/E5/E6 Login unificado (auth.controller.login)', () => {
         await ejecutar(entorno.controlador.login, { body: { correo: 'desp@c.com', password: 'secreto1' } }, res);
 
         expect(res.json.mock.calls[0][0].usuario.rol).toBe('despachador');
-        expect(res.json.mock.calls[0][0].token).toBe('mock-token-despachador-3');
+        expect(res.json.mock.calls[0][0].token).toMatch(/^despachador\.3\./);
     });
 
     it('E1_HU4_PU005 · contraseña con espacios al inicio → verificar recibe el texto EXACTO y login falla', async () => {
@@ -192,7 +192,7 @@ describe('E2-HU2 Login de cliente (clientes.controller.loginCliente)', () => {
 
         expect(entorno.query.mock.calls[0][1]).toEqual(['ana@correo.com']); // correo normalizado
         expect(res.json).toHaveBeenCalledWith(expect.objectContaining({
-            mensaje: 'Inicio de sesión exitoso', token: 'mock-token-cliente-1'
+            mensaje: 'Inicio de sesión exitoso', token: expect.stringMatching(/^cliente\.1\./)
         }));
         expect(res.json.mock.calls[0][0].cliente.password_hash).toBeUndefined();
     });
@@ -272,7 +272,7 @@ describe('E2-HU3 Editar perfil (clientes.controller.actualizarCliente)', () => {
         entorno.query.mockResolvedValueOnce(filas());
         const res = respuestaSimulada();
 
-        await ejecutar(entorno.controlador.actualizarCliente, { params: { id: '99' }, body: CLIENTE_VALIDO }, res);
+        await ejecutar(entorno.controlador.actualizarCliente, { params: { id: '99' }, cliente: { id: 1 }, body: CLIENTE_VALIDO }, res);
 
         expect(res.status).toHaveBeenCalledWith(404);
     });
@@ -285,7 +285,7 @@ describe('E2-HU3 Editar perfil (clientes.controller.actualizarCliente)', () => {
         const res = respuestaSimulada();
 
         await ejecutar(entorno.controlador.actualizarCliente,
-            { params: { id: '1' }, body: { ...CLIENTE_VALIDO, correo: 'luis@correo.com' } }, res);
+            { params: { id: '1' }, cliente: { id: 1 }, body: { ...CLIENTE_VALIDO, correo: 'luis@correo.com' } }, res);
 
         expect(res.status).toHaveBeenCalledWith(409);
         expect(entorno.query).toHaveBeenCalledTimes(2);
@@ -299,7 +299,7 @@ describe('E2-HU3 Editar perfil (clientes.controller.actualizarCliente)', () => {
         const res = respuestaSimulada();
 
         await ejecutar(entorno.controlador.actualizarCliente,
-            { params: { id: '1' }, body: { nombre: 'Ana Pérez', correo: 'ana@correo.com', telefono: '3001234567' } }, res);
+            { params: { id: '1' }, cliente: { id: 1 }, body: { nombre: 'Ana Pérez', correo: 'ana@correo.com', telefono: '3001234567' } }, res);
 
         expect(res.json).toHaveBeenCalledWith(expect.objectContaining({ mensaje: 'No se ha realizado ningún cambio', cambios: false }));
     });

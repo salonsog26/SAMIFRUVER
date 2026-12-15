@@ -36,6 +36,9 @@ const conDesp = (params = {}, query = {}, body = {}) => ({
     params, query, body, get: () => '3', despachador: DESP
 });
 
+const { firmar } = require('../../lib/tokens');
+const bearer = (rol, id) => `Bearer ${firmar(rol, id)}`;
+
 describe('E6 autenticación del despachador (requiereDespachador)', () => {
     const llamar = async (req, res) => {
         const next = vi.fn();
@@ -52,13 +55,13 @@ describe('E6 autenticación del despachador (requiereDespachador)', () => {
 
         entorno.query.mockResolvedValueOnce(filas());
         const res2 = respuestaSimulada();
-        const n2 = await llamar({ get: () => '99' }, res2);
+        const n2 = await llamar({ get: () => bearer('despachador', 99) }, res2);
         expect(res2.status).toHaveBeenCalledWith(401);
         expect(n2).not.toHaveBeenCalled();
 
         entorno.query.mockResolvedValueOnce(filas({ id: 3, nombre: 'Laura', correo: 'd@c.com', telefono: '300', foto: '' }));
         const res3 = respuestaSimulada();
-        const req = { get: () => '3' };
+        const req = { get: () => bearer('despachador', 3) };
         const n3 = await llamar(req, res3);
         expect(n3).toHaveBeenCalled();
         expect(req.despachador.nombre).toBe('Laura');

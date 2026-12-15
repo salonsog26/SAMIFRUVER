@@ -1,17 +1,9 @@
 // src/utils/domicilios.js — Épica 5: llamadas a la API del portal del domiciliario
-// Mientras la autenticación sea de demostración, el domiciliario se identifica con X-Domiciliario-Id
-// (igual que el cliente usa X-Cliente-Id). El backend solo devuelve los pedidos asignados a ese id.
+// El domiciliario se identifica con el token de su sesión. El backend solo devuelve los pedidos asignados a él.
 import { API_URL } from './config';
-import { obtenerSesion } from './auth';
+import { cabeceraSesion } from './auth';
 
-const cabeceras = (extra = {}) => {
-    const sesion = obtenerSesion();
-    return {
-        'Content-Type': 'application/json',
-        ...(sesion?.id ? { 'X-Domiciliario-Id': String(sesion.id) } : {}),
-        ...extra
-    };
-};
+const cabeceras = (extra = {}) => ({ 'Content-Type': 'application/json', ...cabeceraSesion(), ...extra });
 
 // Devuelve { ok, status, data, red? } sin lanzar errores: las pantallas deciden qué mensaje mostrar.
 async function pedir(ruta, opciones = {}) {

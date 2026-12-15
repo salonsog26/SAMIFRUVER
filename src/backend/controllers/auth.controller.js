@@ -2,8 +2,8 @@
 const { query } = require('../lib/db');
 const { esTexto, asincrono } = require('../lib/util');
 const passwords = require('../lib/passwords');
+const { firmar } = require('../lib/tokens');
 
-const TOKEN_ADMIN = 'mock-token-samifruber-12345';
 const MSJ_INCORRECTO = 'La información de inicio de sesión que ingresaste es incorrecta.';
 
 // El correo se normaliza (espacios/extremos y mayúsculas); la contraseña se compara exactamente como llega.
@@ -17,12 +17,12 @@ const login = asincrono(async (req, res) => {
 
     if (correo && password) {
         // 1) ¿Es administrador?
-        const admin = (await query('SELECT nombre, correo, password_hash FROM administradores WHERE LOWER(correo) = $1', [correo])).rows[0];
+        const admin = (await query('SELECT id, nombre, correo, password_hash FROM administradores WHERE LOWER(correo) = $1', [correo])).rows[0];
         if (admin && (await passwords.verificar(password, admin.password_hash))) {
             return res.json({
                 success: true,
                 mensaje: 'Autenticación exitosa',
-                token: TOKEN_ADMIN,
+                token: firmar('admin', admin.id),
                 usuario: { correo: admin.correo, nombre: admin.nombre, rol: 'admin' }
             });
         }
@@ -37,7 +37,7 @@ const login = asincrono(async (req, res) => {
             return res.json({
                 success: true,
                 mensaje: 'Inicio de sesión exitoso',
-                token: 'mock-token-cliente-' + cliente.id,
+                token: firmar('cliente', cliente.id),
                 usuario: { ...datos, rol: 'cliente' }
             });
         }
@@ -52,7 +52,7 @@ const login = asincrono(async (req, res) => {
             return res.json({
                 success: true,
                 mensaje: 'Inicio de sesión exitoso',
-                token: 'mock-token-domiciliario-' + domiciliario.id,
+                token: firmar('domiciliario', domiciliario.id),
                 usuario: { ...datos, rol: 'domiciliario' }
             });
         }
@@ -67,7 +67,7 @@ const login = asincrono(async (req, res) => {
             return res.json({
                 success: true,
                 mensaje: 'Inicio de sesión exitoso',
-                token: 'mock-token-despachador-' + despachador.id,
+                token: firmar('despachador', despachador.id),
                 usuario: { ...datos, rol: 'despachador' }
             });
         }

@@ -1,8 +1,9 @@
 // src/backend/controllers/domicilios.controller.js — Épica 5: gestión de domicilios
-// El domiciliario se identifica con X-Domiciliario-Id (mismo esquema de demostración que X-Cliente-Id).
+// El domiciliario se identifica con su token de sesión (lib/tokens.js).
 // Solo consulta y actualiza pedidos asignados a él.
 const { query, transaccion } = require('../lib/db');
 const { asincrono, idDeUrl } = require('../lib/util');
+const { idDeToken } = require('../lib/tokens');
 const { serializarPedido, itemsDe, ErrorNegocio, MSJ_NO_ENCONTRADO } = require('./pedidos.controller');
 
 const MSJ_SIN_SESION = 'Inicia sesión para continuar.';
@@ -21,7 +22,7 @@ const diaBogota = (fecha) => new Intl.DateTimeFormat('en-CA', {
 }).format(fecha ? new Date(fecha) : new Date());
 
 const requiereDomiciliario = asincrono(async (req, res, next) => {
-    const id = idDeUrl(req.get('x-domiciliario-id'));
+    const id = idDeToken(req, 'domiciliario');
     if (id === null) return res.status(401).json({ mensaje: MSJ_SIN_SESION });
     const { rows } = await query(
         'SELECT id, nombre, correo, telefono, vehiculo, foto FROM domiciliarios WHERE id = $1',

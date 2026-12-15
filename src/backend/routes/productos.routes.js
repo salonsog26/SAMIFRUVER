@@ -7,10 +7,12 @@ const {
     actualizarProducto,
     eliminarProducto
 } = require('../controllers/productos.controller');
+const { requiereAdminSesion } = require('../controllers/pedidos.controller');
 
 router.get('/', obtenerProductos);
-router.post('/', crearProducto);
-router.put('/:id', actualizarProducto);
-router.delete('/:id', eliminarProducto);
+// Leer el catálogo es público; cambiarlo exige sesión de administrador.
+router.post('/', requiereAdminSesion, crearProducto);
+router.put('/:id', requiereAdminSesion, actualizarProducto);
+router.delete('/:id', requiereAdminSesion, eliminarProducto);
 
 module.exports = router;

@@ -3,12 +3,12 @@
 // Épica 4 (pagos): el pedido se paga con tarjeta guardada (pasarela simulada) o en efectivo al recibirlo;
 //   guarda el estado del pago y, al cancelar un pedido pagado con tarjeta, inicia la devolución.
 //
-// Sesión: por ahora el cliente se identifica con la cabecera X-Cliente-Id (la envía el frontend con el id de su
-// sesión). No es una autenticación real —los tokens del proyecto siguen siendo de demostración—, pero cada
-// consulta se filtra por ese cliente, así que nadie puede ver ni cancelar pedidos ajenos desde la aplicación.
+// Sesión: el cliente envía "Authorization: Bearer <token>" (firmado al iniciar sesión, ver lib/tokens.js) y cada
+// consulta se filtra por ese cliente, así que nadie puede ver ni cancelar pedidos ajenos.
 const { query, transaccion } = require('../lib/db');
 const { esTexto, asincrono, idDeUrl } = require('../lib/util');
 const { cobrar } = require('../lib/pasarela');
+const { idDeToken } = require('../lib/tokens');
 const { estaVencida } = require('../lib/tarjetas');
 const { MARCAS } = require('./metodos-pago.controller');
 
@@ -143,13 +143,19 @@ const itemsDe = async (pedidoId, ejecutar = query) => {
 
 // ---------------------------------------------------------------- identificación del cliente
 const requiereCliente = asincrono(async (req, res, next) => {
-    const id = idDeUrl(req.get('x-cliente-id'));
+    const id = idDeToken(req, 'cliente');
     if (id === null) return res.status(401).json({ mensaje: MSJ_SIN_SESION });
     const { rows } = await query('SELECT id, nombre, telefono, direccion, ciudad FROM clientes WHERE id = $1', [id]);
     if (!rows[0]) return res.status(401).json({ mensaje: MSJ_SIN_SESION });
     req.cliente = rows[0];
     next();
 });
+
+// Panel del administrador (catálogo): exige un token de sesión con rol admin.
+const requiereAdminSesion = (req, res, next) => {
+    if (idDeToken(req, 'admin') === null) return res.status(401).json({ mensaje: MSJ_SIN_SESION });
+    next();
+};
 
 // Solo para avanzar el estado (lo harán las épicas de despacho/domicilios). Requiere ADMIN_KEY en el servidor.
 const requiereAdmin = (req, res, next) => {
@@ -485,7 +491,7 @@ const asignarDomiciliarioHttp = asincrono(async (req, res) => {
 });
 
 module.exports = {
-    requiereCliente, requiereAdmin,
+    requiereCliente, requiereAdmin, requiereAdminSesion,
     crearPedido, listarPedidos, obtenerPedido, cancelarPedido, avanzarEstadoHttp,
     completarDevolucionHttp, asignarDomiciliarioHttp,
     avanzarEstado, completarDevolucion, ErrorNegocio, numeroPedido, DOMICILIO,

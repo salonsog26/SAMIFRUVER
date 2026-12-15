@@ -41,7 +41,7 @@ npm run pedido:devolver -- SF-1003      # "Devolución en proceso" → "Devuelto
 
 ## Pedidos (Épica 3)
 
-Rutas bajo `/api/pedidos` (el cliente se identifica con el header `X-Cliente-Id`; **identificación de demostración, no es autenticación real**):
+Rutas bajo `/api/pedidos` (el cliente envía `Authorization: Bearer <token>`, el token firmado que devuelve `POST /api/auth/login`):
 
 | Método | Ruta | Uso |
 |---|---|---|
@@ -51,7 +51,7 @@ Rutas bajo `/api/pedidos` (el cliente se identifica con el header `X-Cliente-Id`
 | POST | `/api/pedidos/:id/cancelar` | Cancela y restituye stock (E3-HU4); 409 si ya va en camino/entregado |
 | PATCH | `/api/pedidos/:id/estado` | Avanza el estado; requiere header `X-Admin-Key` = `ADMIN_KEY` |
 
-Variables nuevas: `ADMIN_KEY` (defínela también en Render; si no existe, el endpoint de avance responde 403).
+Variables nuevas: `TOKEN_SECRET` (firma las sesiones; defínela en Render) y `ADMIN_KEY` (defínela también en Render; si no existe, el endpoint de avance responde 403).
 
 Para avanzar un pedido en una demo:
 
@@ -65,8 +65,8 @@ Pruebas: `npm test` (132). Las de rollback y concurrencia corren solo contra Pos
 
 ## Despacho (Épica 6)
 
-Rutas bajo `/api/despacho`. El despachador se identifica con la cabecera `X-Despachador-Id`
-(**identificación de demostración**, igual que `X-Cliente-Id` y `X-Domiciliario-Id`). Sin ella → 401.
+Rutas bajo `/api/despacho`. El despachador envía su token de sesión (`Authorization: Bearer <token>`),
+igual que el cliente y el domiciliario. Sin él → 401.
 
 | Método | Ruta | Uso |
 |---|---|---|

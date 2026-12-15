@@ -39,6 +39,8 @@ afterEach(() => {
     vi.restoreAllMocks();
 });
 
+const { firmar } = require('../../lib/tokens');
+const bearer = (rol, id) => `Bearer ${firmar(rol, id)}`;
 const conDom = (params = {}, query = {}, headers = { 'x-domiciliario-id': '1' }) => ({
     params, query, headers, get: (h) => headers[h.toLowerCase()], domiciliario: DOM
 });
@@ -51,7 +53,7 @@ describe('E5 autenticación del domiciliario (requiereDomiciliario)', () => {
         return next;
     };
 
-    it('E5_HU_PU001 · sin cabecera X-Domiciliario-Id → 401 sin consultar la base', async () => {
+    it('E5_HU_PU001 · sin token de sesión → 401 sin consultar la base', async () => {
         entorno = cargarConBaseSimulada('../../controllers/domicilios.controller');
         const res = respuestaSimulada();
         const next = await llamar({ headers: {}, get: () => undefined }, res);
@@ -61,7 +63,7 @@ describe('E5 autenticación del domiciliario (requiereDomiciliario)', () => {
         expect(next).not.toHaveBeenCalled();
     });
 
-    it('E5_HU_PU002 · cabecera con id no numérico → 401', async () => {
+    it('E5_HU_PU002 · token alterado → 401', async () => {
         entorno = cargarConBaseSimulada('../../controllers/domicilios.controller');
         const res = respuestaSimulada();
         const next = await llamar({ get: () => 'abc' }, res);
@@ -74,13 +76,13 @@ describe('E5 autenticación del domiciliario (requiereDomiciliario)', () => {
         entorno = cargarConBaseSimulada('../../controllers/domicilios.controller');
         entorno.query.mockResolvedValueOnce(filas());                       // no existe
         const res = respuestaSimulada();
-        const next1 = await llamar({ get: () => '99' }, res);
+        const next1 = await llamar({ get: () => bearer('domiciliario', 99) }, res);
         expect(res.status).toHaveBeenCalledWith(401);
         expect(next1).not.toHaveBeenCalled();
 
         entorno.query.mockResolvedValueOnce(filas({ id: 1, nombre: 'Carlos', correo: 'd@c.com', telefono: '310', vehiculo: 'Moto', foto: '' }));
         const res2 = respuestaSimulada();
-        const req = { get: () => '1' };
+        const req = { get: () => bearer('domiciliario', 1) };
         const next2 = await llamar(req, res2);
         expect(next2).toHaveBeenCalled();
         expect(req.domiciliario.nombre).toBe('Carlos');

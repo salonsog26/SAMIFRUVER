@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { prepararEntorno, guardarTarjeta } from './helpers.js';
+import { prepararEntorno, guardarTarjeta, sesion } from './helpers.js';
 
 let env;
 let TARJETA_ID;   // tarjeta guardada de Ana (cliente 1); con tarjeta, el pedido exige una tarjeta guardada (E4)
@@ -15,7 +15,7 @@ const pedidoValido = (extra = {}) => ({
     metodoPagoId: TARJETA_ID,
     ...extra
 });
-const como = (id) => ({ 'X-Cliente-Id': String(id) });
+const como = (id) => sesion('cliente', id);
 const crear = (cuerpo = pedidoValido(), cliente = 1) => env.api.post('/api/pedidos').set(como(cliente)).send(cuerpo);
 const stockDe = (id) => Number(env.leerTabla('productos').find((p) => p.id === id).stock);
 
@@ -127,14 +127,14 @@ describe('E3-HU2 Crear pedido', () => {
     });
     it('el precio guardado en el pedido no cambia si luego se edita el producto', async () => {
         const { body } = await crear();
-        await env.api.put('/api/productos/1').send({ nombre: 'Tomate', precio: 9999, categoria: 'Verduras', stock: 18, unidad: 'lb' });
+        await env.api.put('/api/productos/1').set(sesion('admin', 1)).send({ nombre: 'Tomate', precio: 9999, categoria: 'Verduras', stock: 18, unidad: 'lb' });
         const r = await env.api.get(`/api/pedidos/${body.pedido.id}`).set(como(1));
         expect(r.body.pedido.total).toBe(16000);
         expect(r.body.pedido.items[0].precioUnitario).toBe(3000);
     });
     it('si el producto se elimina, el pedido conserva su nombre y precio', async () => {
         const { body } = await crear();
-        expect((await env.api.delete('/api/productos/1')).status).toBe(200);
+        expect((await env.api.delete('/api/productos/1').set(sesion('admin', 1))).status).toBe(200);
         const r = await env.api.get(`/api/pedidos/${body.pedido.id}`).set(como(1));
         expect(r.status).toBe(200);
         expect(r.body.pedido.items[0]).toMatchObject({ nombre: 'Tomate', productoId: null, cantidad: 2 });

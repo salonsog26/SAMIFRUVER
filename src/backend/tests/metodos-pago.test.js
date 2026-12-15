@@ -1,11 +1,11 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { prepararEntorno, guardarTarjeta, TARJETA_OK } from './helpers.js';
+import { prepararEntorno, guardarTarjeta, TARJETA_OK, sesion } from './helpers.js';
 
 let env;
 beforeEach(() => { env = prepararEntorno(); });
 afterEach(() => env.limpiar());
 
-const como = (id) => ({ 'X-Cliente-Id': String(id) });
+const como = (id) => sesion('cliente', id);
 const guardar = (cuerpo, cliente = 1) => env.api.post('/api/metodos-pago').set(como(cliente)).send(cuerpo);
 const listar = (cliente = 1) => env.api.get('/api/metodos-pago').set(como(cliente));
 

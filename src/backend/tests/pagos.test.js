@@ -1,5 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach } from 'vitest';
-import { prepararEntorno, guardarTarjeta, TARJETA_RECHAZADA } from './helpers.js';
+import { prepararEntorno, guardarTarjeta, TARJETA_RECHAZADA, sesion } from './helpers.js';
 
 let env;
 let TARJETA_ID;
@@ -13,7 +13,7 @@ const cuerpo = (extra = {}) => ({
     direccion: DIRECCION, metodoPago: 'tarjeta', metodoPagoId: TARJETA_ID, ...extra
 });
 const efectivo = (extra = {}) => cuerpo({ metodoPago: 'efectivo', metodoPagoId: undefined, ...extra });
-const como = (id) => ({ 'X-Cliente-Id': String(id) });
+const como = (id) => sesion('cliente', id);
 const crear = (c = cuerpo(), cliente = 1) => env.api.post('/api/pedidos').set(como(cliente)).send(c);
 const ver = (id, cliente = 1) => env.api.get(`/api/pedidos/${id}`).set(como(cliente));
 const cancelar = (id, cliente = 1) => env.api.post(`/api/pedidos/${id}/cancelar`).set(como(cliente));
